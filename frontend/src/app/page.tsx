@@ -1,223 +1,134 @@
 import Link from "next/link";
-import Faq from "@/components/Faq";
-import FlowDemo from "@/components/FlowDemo";
-import Footer from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
+import { HeroSection } from "@/components/HeroSection";
+import { MarketplacePreview } from "@/components/MarketplacePreview";
+import { WorkspaceTabs } from "@/components/WorkspaceTabs";
+import { Reveal } from "@/components/Reveal";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <main className="shell shell-wide">
-      <header className="topbar">
-        <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          Provabyte
-        </Link>
-        <nav className="nav">
-          <Link href="/agreements">My agreements</Link>
-          <Link href="/agreements/new">New agreement</Link>
-          <a href="#get-started">Get started</a>
-        </nav>
-      </header>
+    <div className="min-h-screen bg-[#f7f7f5] text-[#09090b]">
+      <Navbar />
 
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>Escrow you cannot be ghosted on.</h1>
-          <p className="lede">
-            A client and a freelancer agree on milestones. The money sits in a contract, and clocks, not goodwill, decide what
-            happens next.
+      {/* 1. Original Kinetic Split Hero */}
+      <HeroSection />
+
+      {/* 2. Interactive Marketplace Discovery Preview */}
+      <Reveal>
+        <MarketplacePreview />
+      </Reveal>
+
+      {/* 3. Interactive Workspace (Chat + Wallet + Fairness) */}
+      <Reveal delay={60}>
+        <WorkspaceTabs />
+      </Reveal>
+
+      {/* 4. Built For Both Sides */}
+      <section className="bg-[#f7f7f5] py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-5">
+          <Reveal>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="rounded-2xl border border-zinc-200 bg-white p-8 transition duration-300 hover:-translate-y-1 hover:border-black">
+                <span className="font-mono text-xs uppercase tracking-widest text-zinc-500">
+                  For Freelancers
+                </span>
+                <h3 className="mt-3 text-2xl font-bold tracking-tight text-[#09090b]">
+                  Deliver great work, never chase an invoice.
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                  Post your service, agree milestones in chat, and only start
+                  working once the client funds the contract. Even if they go
+                  silent after delivery, the clock pays you.
+                </p>
+                <Link
+                  href="/auth"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-black px-5 py-2.5 text-xs font-semibold text-white no-underline transition hover:bg-zinc-800"
+                >
+                  Post a service →
+                </Link>
+              </div>
+
+              <div className="rounded-2xl border border-zinc-200 bg-white p-8 transition duration-300 hover:-translate-y-1 hover:border-black">
+                <span className="font-mono text-xs uppercase tracking-widest text-zinc-500">
+                  For Clients
+                </span>
+                <h3 className="mt-3 text-2xl font-bold tracking-tight text-[#09090b]">
+                  Hire anywhere without risking upfront cash.
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                  Pay straight from your built-in wallet in seconds. Your money
+                  stays locked until work arrives—and if a deadline is missed,
+                  you get a refund for that milestone.
+                </p>
+                <Link
+                  href="/listings"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl border border-black bg-white px-5 py-2.5 text-xs font-semibold text-black no-underline transition hover:bg-zinc-100"
+                >
+                  Browse freelancers →
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 5. Closing Emotional CTA + Footer */}
+      <section className="border-t border-white/10 bg-[#08090c] py-20 text-white">
+        <div className="mx-auto max-w-6xl px-5 text-center">
+          <Reveal>
+            <p className="m-0 font-mono text-xs uppercase tracking-widest text-emerald-400">
+              Testnet MVP · Open to try
+            </p>
+            <h2 className="mx-auto mt-3 max-w-2xl text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
+              Your next project shouldn’t depend on a handshake.
+            </h2>
+            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-base">
+              Start with free test USDC in seconds—or explore the interactive
+              escrow demo right now.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/auth"
+                className="rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-black no-underline transition hover:bg-zinc-200"
+              >
+                Create Free Account
+              </Link>
+              <Link
+                href="/escrow"
+                className="rounded-xl border border-white/20 px-6 py-3.5 text-sm font-medium text-white no-underline transition hover:border-white/45 hover:bg-white/5"
+              >
+                View Escrow Walkthrough
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <footer className="border-t border-white/10 bg-[#08090c] py-10 text-zinc-500">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-5 sm:flex-row sm:items-center">
+          <p className="m-0 text-xs">
+            <strong className="text-zinc-200">Provabyte</strong> · Stellar
+            Soroban Testnet · Unaudited Beta
           </p>
-          <p>
-            <Link href="/agreements/new" className="btn">
-              Create an agreement
+          <div className="flex flex-wrap gap-5 text-xs">
+            <Link href="/listings" className="text-zinc-400 no-underline hover:text-white">
+              Listings
             </Link>
-            <a href="#get-started" className="btn ghost">
-              How to get a wallet
-            </a>
-          </p>
-          <p className="hero-note">Runs on Stellar testnet. No real money, and not yet audited.</p>
-        </div>
-        <FlowDemo />
-      </section>
-
-      <section className="clause">
-        <div className="clause-head">
-          <span className="clause-no">Clause 1</span>
-          <h2>How it works</h2>
-          <p>Three rules, and nobody can hold the money hostage.</p>
-        </div>
-        <ol className="terms">
-          <li>
-            <span className="term-no mono">1.1</span>
-            <div>
-              <h3>Fund</h3>
-              <p>The client deposits the full amount. It is locked in the contract until each milestone is settled.</p>
-            </div>
-          </li>
-          <li>
-            <span className="term-no mono">1.2</span>
-            <div>
-              <h3>Deliver</h3>
-              <p>The freelancer submits each milestone with a fingerprint of the file. A review clock starts.</p>
-            </div>
-          </li>
-          <li>
-            <span className="term-no mono">1.3</span>
-            <div>
-              <h3>Get paid</h3>
-              <p>The client approves. If the client stays silent past the window, the freelancer can still claim.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <section className="clause">
-        <div className="clause-head">
-          <span className="clause-no">Clause 2</span>
-          <h2>Who it is for</h2>
-          <p>Everyone in the deal gets a rule they can rely on.</p>
-        </div>
-        <ul className="terms">
-          <li>
-            <span />
-            <div>
-              <h3>Freelancers</h3>
-              <p>Deliver the work. If the client says nothing within the window, you can claim your payment.</p>
-            </div>
-          </li>
-          <li>
-            <span />
-            <div>
-              <h3>Clients</h3>
-              <p>Your money stays locked until delivery. If nothing arrives by the deadline, you are refunded for that milestone.</p>
-            </div>
-          </li>
-          <li>
-            <span />
-            <div>
-              <h3>
-                Landlords and lenders <span className="chip chip-fuse">Planned</span>
-              </h3>
-              <p>A short proof that someone earned enough, checked without seeing their wallet or their clients.</p>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section className="clause">
-        <div className="clause-head">
-          <span className="clause-no">Clause 3</span>
-          <h2>What makes it different</h2>
-          <p>Most escrows wait for the client to approve. This one does not.</p>
-        </div>
-        <div>
-          <div className="clock" aria-label="After delivery, the client has the review window to approve or dispute. After it closes, the freelancer can claim.">
-            <div className="clock-bar">
-              <span className="clock-review">Client can approve or dispute</span>
-              <span className="clock-claim">Freelancer can claim</span>
-            </div>
-            <div className="clock-marks">
-              <span>Delivered</span>
-              <span>Review window closes</span>
-            </div>
-          </div>
-          <ul className="terms">
-            <li>
-              <span />
-              <div>
-                <h3>
-                  Silence clocks <span className="chip chip-ledger">Core</span>
-                </h3>
-                <p>No delivery by the deadline means the client is refunded. No answer within the review window means the freelancer is paid.</p>
-              </div>
-            </li>
-            <li>
-              <span />
-              <div>
-                <h3>
-                  Private proof of income <span className="chip chip-fuse">Planned</span>
-                </h3>
-                <p>Turn your payment history into a short proof a landlord can check, without showing your wallet or your clients.</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section className="clause" id="get-started">
-        <div className="clause-head">
-          <span className="clause-no">Clause 4</span>
-          <h2>Get started</h2>
-          <p>You need a wallet to act on an agreement. Opening one to read does not need it.</p>
-        </div>
-        <ol className="terms">
-          <li>
-            <span className="term-no mono">4.1</span>
-            <div>
-              <h3>Install Varial</h3>
-              <p>
-                A free browser extension for Stellar, called Freighter until late 2026, for desktop browsers like Chrome or Firefox.{" "}
-                <a href="https://varialwallet.com" target="_blank" rel="noreferrer">
-                  Get Varial
-                </a>
-              </p>
-            </div>
-          </li>
-          <li>
-            <span className="term-no mono">4.2</span>
-            <div>
-              <h3>Switch it to Testnet</h3>
-              <p>Click your account name at the top left, open settings, choose Network, then Test Net.</p>
-            </div>
-          </li>
-          <li>
-            <span className="term-no mono">4.3</span>
-            <div>
-              <h3>Add free test coins</h3>
-              <p>Varial offers a free Friendbot top-up for testnet accounts, which covers the network fees.</p>
-            </div>
-          </li>
-          <li>
-            <span className="term-no mono">4.4</span>
-            <div>
-              <h3>Make three accounts</h3>
-              <p>One agreement needs a freelancer, a client and an arbiter. Create extra accounts and switch between them.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <section className="clause">
-        <div className="clause-head">
-          <span className="clause-no">Clause 5</span>
-          <h2>Questions</h2>
-          <p>The short answers.</p>
-        </div>
-        <Faq />
-      </section>
-
-      <section className="signoff">
-        <div>
-          <h2>Put it in writing.</h2>
-          <p>Set up your first agreement in a minute. It runs on testnet, so nothing real is at stake.</p>
-          <Link href="/agreements/new" className="btn">
-            Create an agreement
-          </Link>
-          <Link href="/agreements" className="btn ghost">
-            My agreements
-          </Link>
-        </div>
-        <div className="sig-lines" aria-hidden="true">
-          <div>
-            <div className="sig" />
-            <small>Freelancer</small>
-          </div>
-          <div>
-            <div className="sig" />
-            <small>Client</small>
+            <Link href="/messages" className="text-zinc-400 no-underline hover:text-white">
+              Messages
+            </Link>
+            <Link href="/wallet" className="text-zinc-400 no-underline hover:text-white">
+              Wallet
+            </Link>
+            <Link href="/agreements" className="text-zinc-400 no-underline hover:text-white">
+              Agreements
+            </Link>
+            <Link href="/escrow" className="text-zinc-400 no-underline hover:text-white">
+              Escrow Demo
+            </Link>
           </div>
         </div>
-      </section>
-
-      <Footer />
-    </main>
+      </footer>
+    </div>
   );
 }
