@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { MarketplacePreview } from "@/components/MarketplacePreview";
+import { EscrowOrbit } from "@/components/EscrowOrbit";
 import { WorkspaceTabs } from "@/components/WorkspaceTabs";
+import { PlatformGuide } from "@/components/PlatformGuide";
 import { Reveal } from "@/components/Reveal";
 
 export default function HomePage() {
@@ -10,25 +12,33 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#f7f7f5] text-[#09090b]">
       <Navbar />
 
-      {/* 1. Original Kinetic Split Hero */}
+      {/* 1. Split Kinetic Hero + Animated Live Deal Card + Marquee */}
       <HeroSection />
 
-      {/* 2. Interactive Marketplace Discovery Preview */}
+      {/* 2. Marketplace Discovery Preview (Search + Categories + Listings) */}
       <Reveal>
         <MarketplacePreview />
       </Reveal>
 
-      {/* 3. Interactive Workspace (Chat + Wallet + Fairness) */}
+      {/* 3. Draggable 3D Orbital Ring ("Five checks, one contract") */}
+      <EscrowOrbit />
+
+      {/* 4. Interactive Workspace Tabs (Chat + Built-In Wallet + Fairness) */}
       <Reveal delay={60}>
         <WorkspaceTabs />
       </Reveal>
 
-      {/* 4. Built For Both Sides */}
-      <section className="bg-[#f7f7f5] py-20 md:py-24">
+      {/* 5. Informative PRD Guide (6-Step Flow + Money Rules + Architecture) */}
+      <Reveal delay={60}>
+        <PlatformGuide />
+      </Reveal>
+
+      {/* 6. Built For Freelancers vs. Clients */}
+      <section className="bg-white py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-5">
           <Reveal>
             <div className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-zinc-200 bg-white p-8 transition duration-300 hover:-translate-y-1 hover:border-black">
+              <div className="rounded-2xl border border-zinc-200 bg-[#f7f7f5] p-8 transition duration-300 hover:-translate-y-1 hover:border-black">
                 <span className="font-mono text-xs uppercase tracking-widest text-zinc-500">
                   For Freelancers
                 </span>
@@ -36,8 +46,8 @@ export default function HomePage() {
                   Deliver great work, never chase an invoice.
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-                  Post your service, agree milestones in chat, and only start
-                  working once the client funds the contract. Even if they go
+                  Post your service, agree milestones in chat, and start working
+                  only once the client funds the contract. Even if they go
                   silent after delivery, the clock pays you.
                 </p>
                 <Link
@@ -48,7 +58,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="rounded-2xl border border-zinc-200 bg-white p-8 transition duration-300 hover:-translate-y-1 hover:border-black">
+              <div className="rounded-2xl border border-zinc-200 bg-[#f7f7f5] p-8 transition duration-300 hover:-translate-y-1 hover:border-black">
                 <span className="font-mono text-xs uppercase tracking-widest text-zinc-500">
                   For Clients
                 </span>
@@ -72,7 +82,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Closing Emotional CTA + Footer */}
+      {/* 7. Closing Emotional CTA + Footer */}
       <section className="border-t border-white/10 bg-[#08090c] py-20 text-white">
         <div className="mx-auto max-w-6xl px-5 text-center">
           <Reveal>
@@ -83,8 +93,8 @@ export default function HomePage() {
               Your next project shouldn’t depend on a handshake.
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-base">
-              Start with free test USDC in seconds—or explore the interactive
-              escrow demo right now.
+              Create an account, get free test USDC in your built-in wallet, and
+              test the full loop in minutes.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -94,10 +104,16 @@ export default function HomePage() {
                 Create Free Account
               </Link>
               <Link
-                href="/escrow"
+                href="/wallet"
                 className="rounded-xl border border-white/20 px-6 py-3.5 text-sm font-medium text-white no-underline transition hover:border-white/45 hover:bg-white/5"
               >
-                View Escrow Walkthrough
+                Open Built-In Wallet
+              </Link>
+              <Link
+                href="/escrow"
+                className="rounded-xl px-5 py-3.5 text-sm font-medium text-zinc-400 no-underline transition hover:text-white"
+              >
+                View Escrow Demo →
               </Link>
             </div>
           </Reveal>
