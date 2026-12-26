@@ -33,13 +33,15 @@ stellar contract invoke --network testnet --send no \
 
 Use two browsers, or one normal and one private window. No extension is needed. Join with a passkey, or choose email and password if you prefer.
 
-1. Window B: sign up with **Hire talent**. On the wallet page, press **Add 100 test USDC**, then **Post a job**.
-2. Window A: sign up with **Find work**, open the job and apply with a price.
+1. Window B: sign up with **Hire talent**. On the wallet page, press **Add 100 test USDC**, then **Post a job**. It costs 5 of your 10 free Bytes.
+2. Window A: sign up with **Find work**, open the job and apply with a price. The cost in Bytes is on the button.
 3. Window B: open the job and press **Hire**.
 4. Window A: open Messages, then **Create an offer**. The job and price are already filled in. Pick **Minutes** and a review window of 1 to see the silence clock.
 5. Window B: press **Accept and fund**.
 6. Window A: open the agreement and submit a delivery. Then do nothing in window B.
 7. After one minute, window A can press **Claim payment**. The client never had to answer.
+
+Short on time? Apply to any job marked **Example**. The Bytes leave and come straight back, and the Bytes page shows both lines.
 
 Joined with a passkey? On the wallet page, **Add another device** shows a code to scan with your phone. This needs the deployed site, because a phone cannot open `localhost`.
 
@@ -49,7 +51,7 @@ Joined with a passkey? On the wallet page, **Add another device** shows a code t
 npm run setup && npm run check
 ```
 
-Expect 20 contract tests, 56 API tests and 20 website tests to pass, then a clean type check, lint and build.
+Expect 23 contract tests, 85 API tests and 23 website tests to pass, then a clean type check, lint and build.
 
 ## Where to look in the code
 
@@ -57,4 +59,6 @@ Expect 20 contract tests, 56 API tests and 20 website tests to pass, then a clea
 - `backend/contracts/escrow/src/test_invariant.rs`: the money and liveness test.
 - `frontend/src/lib/passkey.ts`: what a passkey is asked to approve, and what the browser refuses first.
 - `frontend/src/lib/devices.ts` and `backend/api/src/wallet/devices.ts`: how a second device joins, and how a lost one is removed.
+- `backend/api/src/bytes/ledger.ts`: how Bytes are spent, bought and returned.
+- `backend/api/src/jobs/safety.ts`: the scam wording that is refused.
 - `backend/api/src/stellar/guard.ts`: what the server refuses to sign for email accounts.

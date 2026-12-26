@@ -8,7 +8,7 @@ Most escrow holds the money until the client approves. If the client disappears,
 
 ## How a job runs
 
-1. A client posts a job. Freelancers apply with a price, and the client hires one. Or a client finds a published service and opens a chat.
+1. A client posts a job. Freelancers apply with a price, and the client hires one. Both cost a few Bytes, so spam is not free. Or a client finds a published service and opens a chat.
 2. The freelancer sends an offer in the chat: milestones, amounts, deadlines and review windows.
 3. The client clicks **Accept and fund**. The full amount is locked in the contract.
 4. Each milestone then ends in exactly one of these ways:
@@ -24,6 +24,23 @@ Most escrow holds the money until the client approves. If the client disappears,
 
 Nobody needs a wallet extension, a password or a seed phrase. You join with a fingerprint, face or screen lock, and that passkey is your wallet. Email also works, and people who already use Varial can link it.
 
+## Bytes: why spam does not pay
+
+Bytes work like Connects on Upwork. Applying costs 2 to 8, depending on the budget. Posting a job costs 5, and so does opening a closed one again. Everyone gets 10 free a month and can buy more for 0.15 test USDC each, paid on chain.
+
+The clock idea applies here too: **a client who goes silent cannot keep your Bytes.**
+
+| What happens | Applicants | Client |
+|---|---|---|
+| Client hires someone | Spent | 5 returned |
+| Client closes the job without hiring | Returned | Spent |
+| Client goes silent for 14 days | Returned, and the job closes itself | Spent |
+| We remove the job as a scam | Returned | Spent |
+
+Other scam checks: a job shows whether the client's wallet holds the budget right now, read from Stellar. Posts and applications that ask people to pay a fee, move to another app or share a seed phrase are refused. Anyone signed in can report a job, and a person decides.
+
+The 20 example jobs are ours and say so. Applying to one returns the Bytes at once. Set `SAMPLE_JOBS=off` to remove them.
+
 ## Verify it in five minutes
 
 Open `/steal` and try to take 100 test USDC out of a live agreement, with no wallet. Then open **On-chain proof** at `/judge`, or follow [JUDGES.md](JUDGES.md). Every transition has a transaction in [PROOF.md](PROOF.md).
@@ -36,6 +53,7 @@ Open `/steal` and try to take 100 test USDC out of a live agreement, with no wal
 | `backend/api` | Accounts, wallets, jobs, listings, chat and offers (TypeScript, Postgres) |
 | `frontend` | The website (Next.js) |
 | `docs/INTEGRATION.md` | Every API endpoint |
+| `docs/VIDEO.md` | Demo video script and checklist |
 | `frontend/brand.md` | The design rules |
 
 ## Run it
@@ -60,6 +78,7 @@ npm run check                        # contract, API and website tests, types, l
 npm --prefix backend/api run e2e     # the whole journey, live on testnet (API must be running)
 npm --prefix backend/api run e2e:passkey   # the same with passkey wallets
 npm --prefix backend/api run e2e:devices   # add a second device, then lock out a lost one
+npm --prefix backend/api run e2e:bytes     # buy Bytes, spend them, get them back
 npm --prefix backend/api run vault   # lock the money behind /steal (needed once per escrow)
 ```
 
@@ -85,5 +104,11 @@ npm --prefix backend/api run vault   # lock the money behind /steal (needed once
 - The site's own code asks for the passkey, so a hacked website could still mislead a user.
 - The contract cannot start itself. Someone has to press Claim or Refund once a clock runs out.
 - The arbiter is one account run by the Provabyte team.
+- The contract cannot judge work. A freelancer could deliver an empty file and be paid if the client never looks, so clients must check before the review time ends.
+- Anyone can write an offer straight to the contract and name any arbiter. The website warns the client before funding when the arbiter is not ours or the review is under a day.
 - Payments are public on Stellar. Offer titles, chat and delivery links are not: only their fingerprints are on chain.
+- Bytes are account credits kept in our database, not a token. Only the purchase is on chain.
+- New accounts start with 10 free Bytes, so someone who makes many accounts still gets some free applications. Sign-ups are limited per address, which slows this but does not stop it.
+- The text check catches common scam wording in English only, and does not read the chat.
+- On testnet anyone can get free USDC, so "Budget in wallet" proves less than it would with real money.
 - Private proof of income is planned and not built.

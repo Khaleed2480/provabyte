@@ -11,3 +11,6 @@ data/
 *.log
 .DS_Store
 .vercel
+
+# Google sign in keys as downloaded
+client_secret*.json

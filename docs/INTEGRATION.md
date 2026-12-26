@@ -54,11 +54,29 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 | `GET /api/jobs/mine` | Session | `{ posted, applied }` |
 | `GET /api/jobs/:id` | Public | `{ job, proposals, myProposal }`. Only the owner sees proposals |
 | `POST /api/jobs` | Session | `title`, `category`, `description`, `budgetUsdc`, `deliveryDays` |
-| `PATCH /api/jobs/:id` | Owner | `status` is `open` or `closed` |
+| `PATCH /api/jobs/:id` | Owner | `status` is `open` or `closed`. Closing returns every applicant's Bytes. Opening again costs 5 |
 | `POST /api/jobs/:id/proposals` | Session | `message`, `priceUsdc`, `deliveryDays` |
 | `DELETE /api/jobs/:id/proposals/mine` | Session | Withdraw an application |
 | `POST /api/proposals/:id/chat` | Job owner | Open a chat with an applicant |
 | `POST /api/proposals/:id/hire` | Job owner | Hire, close the job and open the chat |
+
+A job also has `applyCost` in Bytes, `closesAt`, and `sample`, which is true for our own examples. `GET /api/jobs/:id` adds `client`: `{ jobsPosted, hires, joinedAt }`. Text that asks for a fee, another app, or a seed phrase returns `UnsafeText`.
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /api/jobs/:id/funds` | Public | `{ ready }`: whether the client's wallet holds the budget now |
+| `POST /api/jobs/:id/report` | Session | `reason` (`fee`, `contact`, `free_work`, `fake`, `other`), `note`. Once per person |
+| `GET /api/reports` | Arbiter | Jobs with open reports |
+| `POST /api/reports/:id` | Arbiter | `verdict` is `remove` or `keep` |
+
+## Bytes
+
+Applying costs 2, 4, 6 or 8 Bytes by budget, and posting costs 5. Without enough, both return `NotEnoughBytes`. `GET /api/wallet/me` includes the balance as `bytes`.
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /api/bytes` | Session | Balance, prices, packs and history |
+| `POST /api/bytes/buy/prepare` | Session | `bytes` is 10, 20, 40 or 80. Prepares the USDC payment. The Bytes arrive when it succeeds |
 
 ## Chat and offers
 

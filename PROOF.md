@@ -60,6 +60,16 @@ Run by `npm --prefix backend/api run e2e:devices` on 26 December 2026, on wallet
 
 The script also confirmed that these were refused: the laptop signing in before approval, the laptop approving itself, and the removed phone paying, signing in or using its old session.
 
+## Bytes paid on chain
+
+Run by `npm --prefix backend/api run e2e:bytes` on 26 December 2026, from wallet `CCMT2EJRROR2WQRCOYDF2JTMZ3LIKLIF5737QHZGZVYKHKDUZ3QZXRYW`.
+
+| Step | Transaction |
+|---|---|
+| 20 Bytes bought for 3 test USDC | [`7b3ada68c8a5`](https://stellar.expert/explorer/testnet/tx/7b3ada68c8a5163eac8da242f16232e1233e810585d9a06e3a9d26856b8eef0d) |
+
+The script then checked the balance at each step: 10 free, 30 after buying, 26 after applying to a 300 USDC job, and 30 again when the client closed that job without hiring. Those last steps are in our database, not on chain.
+
 ## Attempts to steal
 
 Agreement #12 holds 100 test USDC, [`6cc8e03e234f`](https://stellar.expert/explorer/testnet/tx/6cc8e03e234ff52b80acf4475c15e11a6c2ff614286c4478c22d028eb8d0dd53). The `/steal` page lets anyone attack it. Two of our own attempts, both recorded by the network as failed:
