@@ -3,12 +3,14 @@ import Rosette from "@/components/print/Rosette";
 import Money from "@/components/Money";
 import MoneyBar from "@/components/MoneyBar";
 import { explorerAddress } from "@/config";
+import { useOurArbiter } from "@/lib/offer";
 import { moneyParts } from "@/lib/progress";
 import type { Agreement } from "@/types";
 
 type Props = { agreement: Agreement; wallet: string | null };
 
 export default function Summary({ agreement: a, wallet }: Props) {
+  const ours = useOurArbiter();
   const people = [["Client", a.client], ["Freelancer", a.freelancer], ["Arbiter", a.arbiter]];
   return (
     <aside className="split-aside card" aria-label="Summary">
@@ -21,6 +23,7 @@ export default function Summary({ agreement: a, wallet }: Props) {
             <dt>{role}</dt>
             <dd>
               {address === wallet && "You, "}
+              {role === "Arbiter" && address === ours && "Provabyte, "}
               <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="mono font-medium" title={address}>
                 {address.slice(0, 4)}…{address.slice(-4)}
               </a>

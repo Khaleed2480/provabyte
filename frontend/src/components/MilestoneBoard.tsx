@@ -6,6 +6,7 @@ import Stamp from "@/components/print/Stamp";
 import StatusChip from "@/components/StatusChip";
 import DeliveryForm from "@/components/agreement/DeliveryForm";
 import DisputePanel from "@/components/agreement/DisputePanel";
+import FundOffer from "@/components/agreement/FundOffer";
 import { useNow } from "@/lib/time";
 import type { ActionExtra, ActionName, Agreement, Milestone } from "@/types";
 
@@ -48,14 +49,13 @@ export default function MilestoneBoard({ agreement, wallet, busy, onAction }: Pr
                 <strong>Your move.</strong> Deposit the full amount so the freelancer can start. The money is locked in the
                 contract; neither side can take it early.
               </p>
-              <div className="actions">
-                <button disabled={busy} onClick={() => onAction("fund")}>
-                  Accept and fund {agreement.total} USDC
-                </button>
-                <button className="ghost" disabled={busy} onClick={() => onAction("cancel")}>
-                  Decline
-                </button>
-              </div>
+              <FundOffer
+                agreement={agreement}
+                busy={busy}
+                label={`Accept and fund ${agreement.total} USDC`}
+                onFund={() => onAction("fund")}
+                onDecline={() => onAction("cancel")}
+              />
             </>
           ) : (
             <>

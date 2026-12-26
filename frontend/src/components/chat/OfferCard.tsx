@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import FundOffer from "@/components/agreement/FundOffer";
 import Money from "@/components/Money";
 import StatusChip, { agreementStatus } from "@/components/StatusChip";
 import { api } from "@/lib/api";
@@ -64,14 +65,7 @@ export default function OfferCard({ agreementId, address, onChanged }: Props) {
         ))}
       </ol>
       {isDraft && address === agreement.client && (
-        <div className="actions mb-3">
-          <button disabled={busy} onClick={() => act("fund")}>
-            {busy ? "Working…" : "Accept and fund"}
-          </button>
-          <button className="ghost" disabled={busy} onClick={() => act("cancel")}>
-            Decline
-          </button>
-        </div>
+        <FundOffer agreement={agreement} busy={busy} label={busy ? "Working…" : "Accept and fund"} onFund={() => act("fund")} onDecline={() => act("cancel")} />
       )}
       {isDraft && address === agreement.freelancer && (
         <button className="ghost mb-3" disabled={busy} onClick={() => act("cancel")}>
