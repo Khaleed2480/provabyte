@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const ORBIT_RULES = [
   {
@@ -17,7 +17,7 @@ const ORBIT_RULES = [
     tag: "wallet / custody",
     title: "Built-In Wallet Lock",
     summary:
-      "Client pays in one click from their Google-provisioned wallet (or Varial). Money sits inside the Soroban contract, not a company bank.",
+      "Client pays in one click from their Google-provisioned wallet. Money sits inside the Soroban contract, not a company bank.",
     proof: "custody: smart_contract · admin_access: none",
     badge: "escrowed",
   },
@@ -50,7 +50,11 @@ const ORBIT_RULES = [
   },
 ];
 
+const noSubscription = () => () => {};
+
 export function EscrowOrbit() {
+  // False on the server and the first paint, true right after.
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [dragAngle, setDragAngle] = useState(0);
@@ -60,12 +64,12 @@ export function EscrowOrbit() {
   const angleStep = (2 * Math.PI) / count;
 
   useEffect(() => {
-    if (paused || dragStartX !== null) return;
+    if (!mounted || paused || dragStartX !== null) return;
     const id = setInterval(() => {
       setActive((prev) => (prev + 1) % count);
     }, 3600);
     return () => clearInterval(id);
-  }, [paused, count, dragStartX]);
+  }, [mounted, paused, count, dragStartX]);
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     setDragStartX(e.clientX);
@@ -75,7 +79,6 @@ export function EscrowOrbit() {
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (dragStartX === null) return;
     const deltaX = e.clientX - dragStartX;
-    // Convert horizontal drag pixels into smooth orbital radians
     setDragAngle((deltaX / 240) * angleStep);
   }
 
@@ -161,18 +164,28 @@ export function EscrowOrbit() {
           />
 
           {ORBIT_RULES.map((card, index) => {
-            const theta = (index - active) * angleStep + dragAngle;
-            const sinT = Math.sin(theta);
-            const cosT = Math.cos(theta);
+            // Deterministic SSR + first paint (zero float hydration mismatch)
+            let translateX = 0;
+            let translateZ = 0;
+            let rotateY = 0;
+            let scale = 1;
+            let opacity = index === 0 ? 1 : 0;
+            let zIndex = index === 0 ? 40 : 0;
+            let isFront = index === 0;
 
-            // True elliptical 3D orbit coordinates
-            const translateX = sinT * 235;
-            const translateZ = cosT * 170 - 170;
-            const rotateY = -(sinT * 22);
-            const scale = 0.72 + ((cosT + 1) / 2) * 0.28;
-            const opacity = 0.22 + ((cosT + 1) / 2) * 0.78;
-            const zIndex = Math.round(((cosT + 1) / 2) * 40);
-            const isFront = cosT > 0.85;
+            if (mounted) {
+              const theta = (index - active) * angleStep + dragAngle;
+              const sinT = Math.sin(theta);
+              const cosT = Math.cos(theta);
+
+              translateX = Number((sinT * 235).toFixed(2));
+              translateZ = Number((cosT * 170 - 170).toFixed(2));
+              rotateY = Number((-(sinT * 22)).toFixed(2));
+              scale = Number((0.72 + ((cosT + 1) / 2) * 0.28).toFixed(3));
+              opacity = Number((0.22 + ((cosT + 1) / 2) * 0.78).toFixed(3));
+              zIndex = Math.round(((cosT + 1) / 2) * 40);
+              isFront = cosT > 0.85;
+            }
 
             return (
               <div
