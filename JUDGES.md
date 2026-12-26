@@ -1,5 +1,12 @@
 # Five minute review
 
+## 0. Try to steal it (1 minute)
+
+Open `/steal`. 100 test USDC is locked in a live agreement. Press each **Try it**. You need no wallet or account.
+
+- Expect **Refused** five times, with the live amount still at 100.
+- The first two are real transactions sent from your browser. Open the link to see each one marked failed on the explorer.
+
 ## 1. Check the contract without trusting us (1 minute)
 
 Open `/judge` and press **Read the contract now**. Your browser asks Stellar directly. You should see:
@@ -24,12 +31,12 @@ stellar contract invoke --network testnet --send no \
 
 ## 2. Use it (3 minutes)
 
-Use two browsers, or one normal and one private window. No extension is needed.
+Use two browsers, or one normal and one private window. No extension is needed. Join with a passkey, or choose email and password if you prefer.
 
-1. Window A: sign up with **Offer services** and publish a service.
-2. Window B: sign up with **Hire talent**. On the wallet page, press **Add 100 test USDC**.
-3. Window B: open the service and start a chat.
-4. Window A: open Messages, then **Create an offer**. Pick **Minutes** and a review window of 1 to see the silence clock.
+1. Window B: sign up with **Hire talent**. On the wallet page, press **Add 100 test USDC**, then **Post a job**.
+2. Window A: sign up with **Find work**, open the job and apply with a price.
+3. Window B: open the job and press **Hire**.
+4. Window A: open Messages, then **Create an offer**. The job and price are already filled in. Pick **Minutes** and a review window of 1 to see the silence clock.
 5. Window B: press **Accept and fund**.
 6. Window A: open the agreement and submit a delivery. Then do nothing in window B.
 7. After one minute, window A can press **Claim payment**. The client never had to answer.
@@ -40,10 +47,11 @@ Use two browsers, or one normal and one private window. No extension is needed.
 npm run setup && npm run check
 ```
 
-Expect 20 contract tests and 37 API tests to pass, then a clean type check, lint and build.
+Expect 20 contract tests, 49 API tests and 12 website tests to pass, then a clean type check, lint and build.
 
 ## Where to look in the code
 
 - `backend/contracts/escrow/src/lib.rs`: the whole contract. `close` is the only way a milestone can end.
 - `backend/contracts/escrow/src/test_invariant.rs`: the money and liveness test.
-- `backend/api/src/stellar/guard.ts`: what a built-in wallet refuses to sign.
+- `frontend/src/lib/passkey.ts`: what a passkey is asked to approve, and what the browser refuses first.
+- `backend/api/src/stellar/guard.ts`: what the server refuses to sign for email accounts.

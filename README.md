@@ -8,7 +8,7 @@ Most escrow holds the money until the client approves. If the client disappears,
 
 ## How a job runs
 
-1. A freelancer publishes a service. A client finds it and opens a chat.
+1. A client posts a job. Freelancers apply with a price, and the client hires one. Or a client finds a published service and opens a chat.
 2. The freelancer sends an offer in the chat: milestones, amounts, deadlines and review windows.
 3. The client clicks **Accept and fund**. The full amount is locked in the contract.
 4. Each milestone then ends in exactly one of these ways:
@@ -22,18 +22,18 @@ Most escrow holds the money until the client approves. If the client disappears,
 | Dispute, and both sides name the same split | Both | Split as agreed |
 | Dispute, and the arbiter goes silent too | Either side | Split evenly |
 
-Nobody needs a wallet extension. Signing up creates a testnet wallet, and people who already use Varial can link it.
+Nobody needs a wallet extension, a password or a seed phrase. You join with a fingerprint, face or screen lock, and that passkey is your wallet. Email also works, and people who already use Varial can link it.
 
 ## Verify it in five minutes
 
-Open **On-chain proof** at `/judge`, or follow [JUDGES.md](JUDGES.md). Every transition has a transaction in [PROOF.md](PROOF.md).
+Open `/steal` and try to take 100 test USDC out of a live agreement, with no wallet. Then open **On-chain proof** at `/judge`, or follow [JUDGES.md](JUDGES.md). Every transition has a transaction in [PROOF.md](PROOF.md).
 
 ## What is in this repo
 
 | Folder | What it does |
 |---|---|
 | `backend/contracts/escrow` | The Soroban escrow contract (Rust) |
-| `backend/api` | Accounts, wallets, listings, chat and offers (TypeScript, Postgres) |
+| `backend/api` | Accounts, wallets, jobs, listings, chat and offers (TypeScript, Postgres) |
 | `frontend` | The website (Next.js) |
 | `docs/INTEGRATION.md` | Every API endpoint |
 | `frontend/brand.md` | The design rules |
@@ -56,8 +56,10 @@ npm --prefix frontend run dev        # Site on http://localhost:3000
 No database is needed locally: without `DATABASE_URL` the API keeps its own embedded Postgres in `backend/api/data`.
 
 ```bash
-npm run check                        # contract tests, API tests, types, lint, build
+npm run check                        # contract, API and website tests, types, lint, build
 npm --prefix backend/api run e2e     # the whole journey, live on testnet (API must be running)
+npm --prefix backend/api run e2e:passkey   # the same with passkey wallets
+npm --prefix backend/api run vault   # lock the money behind /steal (needed once per escrow)
 ```
 
 ## Safety properties
@@ -66,13 +68,18 @@ npm --prefix backend/api run e2e     # the whole journey, live on testnet (API m
 - **Money is conserved.** The contract always holds exactly the open milestones, plus any payment it is keeping for someone who could not receive it. Random sequences of actions test this.
 - **One side can always finish.** The same test closes every milestone with everyone else silent.
 - **A blocked receiver blocks nobody else.** If a transfer fails, that amount waits for its owner and the other side is still paid.
-- **The server signs only what it built.** A built-in wallet signs a transaction only if this API prepared it for that wallet, and only if it is a single call to the escrow. Tests try 20 ways around this.
+- **We cannot spend from a passkey wallet.** It is a smart account contract that checks the passkey itself. Our server only pays the network fee.
+- **The browser checks before the passkey prompt opens.** If the API swaps the amount, the receiver or the action, nothing is signed. Tests try 10 swaps.
+- **The server signs only what it built.** For email accounts, it signs a transaction only if this API prepared it for that wallet, and only if it is one call to the escrow or a payment the owner asked for. Tests try more than 20 ways around this.
 
 ## Honest limits
 
 - Testnet only, and unaudited. Do not use it with real money.
 - The USDC is a test asset we issue. It is not Circle USDC.
-- Built-in wallet keys are held by our server, encrypted with AES-256-GCM. Real money would need keys only the user holds, such as passkeys.
+- Email accounts have their wallet key on our server, encrypted with AES-256-GCM. Passkey accounts do not.
+- Passkey wallets use OpenZeppelin smart account contracts. Our use of them, and the Smart Account Kit library, are unaudited.
+- A passkey belongs to one site address and is backed up only by the user's own device or browser account. There is no second key or recovery yet.
+- The site's own code asks for the passkey, so a hacked website could still mislead a user.
 - The contract cannot start itself. Someone has to press Claim or Refund once a clock runs out.
 - The arbiter is one account run by the Provabyte team.
 - Payments are public on Stellar. Offer titles, chat and delivery links are not: only their fingerprints are on chain.

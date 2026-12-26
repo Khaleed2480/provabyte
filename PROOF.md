@@ -33,6 +33,33 @@ Agreement #1, run by `npm --prefix backend/api run e2e` on 25 December 2026:
 
 The script also confirmed that these were refused: the freelancer funding for the client, a claim before the review window ended, and a refund of delivered work.
 
+## With passkey wallets
+
+Agreement #11, run by `npm --prefix backend/api run e2e:passkey` on 26 December 2026. Both people are smart account contracts controlled by a passkey. A script stood in for the fingerprint reader, using the same signature format.
+
+| Step | Transaction |
+|---|---|
+| Offer created | [`b3b08f98aa73`](https://stellar.expert/explorer/testnet/tx/b3b08f98aa73328f41878a96668c2096596346129e28f8f64693cfd838ce7307) |
+| Escrow funded | [`81e0064cb992`](https://stellar.expert/explorer/testnet/tx/81e0064cb9927e48e639903b2734ec7e6d5fd60996253f9a2fb1605bfcac4283) |
+| Work delivered | [`d36dafc19449`](https://stellar.expert/explorer/testnet/tx/d36dafc194499c431e93633d8f0dcd9185721ea2cf2586387c00dc8cb867e326) |
+| Work approved and paid | [`b750650490e5`](https://stellar.expert/explorer/testnet/tx/b750650490e5d314f1ff7ed12c24241e54242391f61cdd952b29a6c3a938428b) |
+| Freelancer sends 5 USDC out | [`2b3b96a00e5d`](https://stellar.expert/explorer/testnet/tx/2b3b96a00e5d39d2d5c183befc339883b9c6062c0a3097744af4c4e8869fd547) |
+
+The script also confirmed that another person's passkey cannot fund for the client.
+
+## Attempts to steal
+
+Agreement #12 holds 100 test USDC, [`6cc8e03e234f`](https://stellar.expert/explorer/testnet/tx/6cc8e03e234ff52b80acf4475c15e11a6c2ff614286c4478c22d028eb8d0dd53). The `/steal` page lets anyone attack it. Two of our own attempts, both recorded by the network as failed:
+
+| Attempt | Failed transaction |
+|---|---|
+| A stranger moves the USDC out of the escrow | [`a247173599bc`](https://stellar.expert/explorer/testnet/tx/a247173599bcf0f1312c7089e846e4b5e08f189724248fa18ad75931f2eed4f5) |
+| A stranger forges the client's approval | [`c2fbaca3d597`](https://stellar.expert/explorer/testnet/tx/c2fbaca3d597d6002fc89f65db7086911a75de0ae53f5086e3a6d7e0661ece64) |
+
+The three insider attempts (claim early, refund early, settle without a dispute) are dry runs against the live contract, so they have no transaction.
+
 ## What went wrong along the way
+
+- **The first passkey payment into escrow was refused.** The wallet contract wants one rule for each step, and funding has two: the call and the deposit inside it. We sent one. The wallet blocked it until we fixed that.
 
 - **Storage rent.** The first deployment kept its data alive for as long as the network allows. Creating one agreement was quoted at 36 XLM, because the first caller also paid rent on the contract code. We changed it to a rolling 30 days and redeployed, which cut that quote to 4.8 XLM. The first contract was never used.

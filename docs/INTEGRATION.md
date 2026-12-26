@@ -12,6 +12,9 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 | Endpoint | Access | Purpose |
 |---|---|---|
 | `POST /api/auth/email` | Public | Register or log in. `mode` is `register` or `login` |
+| `POST /api/auth/passkey/options` | Public | `kind` is `register` or `login`. Returns `{ nonce, rpId, rpName }` |
+| `POST /api/auth/passkey/register` | Public | `nonce`, `displayName`, `role`, `response`. Creates the account and its wallet contract |
+| `POST /api/auth/passkey/login` | Public | `nonce`, `response` |
 | `GET /api/auth/google?role=client` | Public | Start Google sign-in |
 | `GET /api/auth/google/callback` | Public | Finish Google sign-in and redirect to `/wallet` |
 | `GET /api/auth/me` | Session | Current user, or 401 |
@@ -20,7 +23,8 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 | `GET /api/wallet/me` | Session | Addresses, live balances and any held payment. Finishes setup if it was interrupted |
 | `POST /api/wallet/provision` | Session | Same result, for an explicit retry |
 | `POST /api/wallet/faucet` | Session | 100 test USDC. Limited to 1,000 a day |
-| `POST /api/wallet/mode` | Session | Switch between `managed` and `varial` |
+| `POST /api/wallet/mode` | Session | Switch between the built-in wallet (`managed` or `passkey`) and `varial` |
+| `POST /api/wallet/send/prepare` | Session | `to`, `amount`. Prepares a USDC payment from the active wallet |
 | `POST /api/wallet/sign` | Session | Sign a transaction this API prepared for this wallet |
 
 ## Marketplace
@@ -35,6 +39,20 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 | `GET /api/freelancers/:id` | Public | `{ profile }`, including listings |
 | `PATCH /api/freelancers/me` | Session | Update own profile |
 
+## Jobs
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /api/jobs` | Public | Open jobs. `q`, `category`, `sort` (`newest` or `budget`) |
+| `GET /api/jobs/mine` | Session | `{ posted, applied }` |
+| `GET /api/jobs/:id` | Public | `{ job, proposals, myProposal }`. Only the owner sees proposals |
+| `POST /api/jobs` | Session | `title`, `category`, `description`, `budgetUsdc`, `deliveryDays` |
+| `PATCH /api/jobs/:id` | Owner | `status` is `open` or `closed` |
+| `POST /api/jobs/:id/proposals` | Session | `message`, `priceUsdc`, `deliveryDays` |
+| `DELETE /api/jobs/:id/proposals/mine` | Session | Withdraw an application |
+| `POST /api/proposals/:id/chat` | Job owner | Open a chat with an applicant |
+| `POST /api/proposals/:id/hire` | Job owner | Hire, close the job and open the chat |
+
 ## Chat and offers
 
 | Endpoint | Access | Purpose |
@@ -45,7 +63,7 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 | `GET /api/conversations/:id/messages?after=seq` | Participant | Messages and transaction cards. Marks them read |
 | `POST /api/conversations/:id/messages` | Participant | Send text |
 | `POST /api/conversations/:id/offers/prepare` | Freelancer in the chat | Build the offer transaction |
-| `GET /api/notifications` | Session | Unread count, and clocks ending within a day |
+| `GET /api/notifications` | Session | Unread count, waiting job applications, and clocks ending within a day |
 
 The arbiter counts as a participant once a dispute has been opened in that conversation.
 
@@ -56,6 +74,8 @@ Every change on chain takes three calls: prepare, sign, submit.
 1. `POST /api/agreements/prepare`, `POST /api/agreements/:id/actions/:action/prepare` or `POST /api/withdrawals/prepare` returns `{ xdr }`.
 2. The active wallet signs it: `POST /api/wallet/sign`, or Varial in the browser.
 3. `POST /api/transactions/submit` with `{ signedXdr }` returns `{ txHash, agreementId }`.
+
+A passkey wallet signs a permission instead of a transaction. Prepare returns `{ id, auth, latestLedger }`, the browser checks and signs `auth`, and submit takes `{ id, signedAuth }`. The passkey signs a hash of the sign-in number, never the number itself, so a sign-in can never approve a payment.
 
 | Action | Who | Extra fields |
 |---|---|---|
