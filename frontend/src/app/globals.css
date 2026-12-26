@@ -15,9 +15,9 @@
 /* Design tokens. The rules behind them are in frontend/brand.md.
    Paper is a warm off-white, not a stock gray: ink on it is 17:1 and muted text is 6:1. */
 @theme {
-  /* One page width for every section, and the space beside it on small screens. */
-  --container-page: 112rem;
-  --spacing-gutter: clamp(20px, 2.5vw, 40px);
+  /* The page takes 80% of a desktop screen and 85% of a laptop, so four cards still fit. Set under :root. */
+  --container-page: 100%;
+  --spacing-gutter: clamp(20px, 3.7vw, 40px);
   --color-paper: #f4f4f0;
   --color-card: #ffffff;
   --color-ink: #0d0d0c;
@@ -32,6 +32,9 @@
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --radius-doc: 2px;
 }
+
+@media (min-width: 1024px) { :root { --spacing-gutter: 7.5vw; } }
+@media (min-width: 1536px) { :root { --spacing-gutter: 10vw; } }
 
 /* Black and white. Status is told by fill, outline and symbol, never by colour alone. */
 :root {
@@ -154,6 +157,13 @@
   .index > li { min-width: 0; }
   .index .card { margin: 0; border-radius: 0; }
   .index > li, .index > li.card { margin: 0 -1px -1px 0; }
+  /* Service and job cards: up to four across, with room between them. */
+  .cards { display: grid; gap: clamp(16px, 1.25vw, 24px); list-style: none; margin: 0; padding: 0; }
+  .cards > li { min-width: 0; margin: 0; }
+  .cards .card { margin: 0; }
+  @media (min-width: 640px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1240px) { .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .card-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
   .card-title h3 { font-size: 1.15rem; font-weight: 650; }
   .amount { font-size: 1.35rem; font-weight: 600; }

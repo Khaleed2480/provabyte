@@ -12,7 +12,7 @@ One idea runs through everything: **printed money and legal paper, with a clock 
 - **Stamps.** `<Stamp>` marks something final: paid, split, refused. Nothing else.
 - **Status.** Never by colour. Filled means settled, hatched means frozen, dashed means in review, outlined means returned.
 - **Shape.** Square corners and ink borders. A double rule marks the one thing to act on. Lists share their borders. No soft shadows, gradients, pills or floating cards.
-- **Width.** Every section uses `max-w-page` and `px-gutter`. Long text still stops at about 65 characters a line.
+- **Width.** Every section uses `max-w-page` and `px-gutter`. The page takes 80% of a desktop screen and 85% of a laptop, centred. Phones keep 20px on each side. Service and job cards use `.cards`: four across on a laptop, with gaps. Long text still stops at about 65 characters a line.
 - **Forms.** Fields are a line to write on. Facts use dotted leaders.
 - **Motion.** Only when something happened: a seal is engraved, a stamp lands, a clock moves. The one exception is the two big seals on the home page, which spin slowly all the time. Everything stops for reduced motion.
 - **Money.** Always `<Money>`: the number, then USDC. Never a dollar sign.

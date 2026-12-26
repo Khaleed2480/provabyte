@@ -31,6 +31,8 @@ stellar contract invoke --network testnet --send no \
 
 ## 2. Use it (3 minutes)
 
+To run it yourself, use `npm run demo` (Node 22.12 or newer, nothing else) and open http://localhost:3000. Your copy gets its own escrow and test money. `/judge` and `/steal` still show the published contract.
+
 Use two browsers, or one normal and one private window. No extension is needed. Join with a passkey, or choose email and password if you prefer.
 
 1. Window B: sign up with **Hire talent**. On the wallet page, press **Add 100 test USDC**, then **Post a job**. It costs 5 of your 10 free Bytes.

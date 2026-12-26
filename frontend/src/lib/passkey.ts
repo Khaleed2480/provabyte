@@ -1,7 +1,7 @@
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE } from "@/config";
-import deployment from "@/data/deployment.json";
+import { deployment } from "@/lib/deployment";
 import type { UserProfile } from "@/lib/auth";
 import type { PasskeyBackup } from "@/lib/backup";
 import { http } from "@/lib/http";

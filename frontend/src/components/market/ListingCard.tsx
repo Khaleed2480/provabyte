@@ -39,9 +39,9 @@ export default function ListingCard({ listing }: { listing: ServiceListing }) {
 
 export function ListingGrid({ listings }: { listings: ServiceListing[] | null }) {
   return (
-    <ul className="index sm:grid-cols-2 lg:grid-cols-3" aria-busy={listings === null}>
+    <ul className="cards" aria-busy={listings === null}>
       {listings === null
-        ? [1, 2, 3].map((n) => <li key={n} className="skeleton" />)
+        ? [1, 2, 3, 4].map((n) => <li key={n} className="skeleton" />)
         : listings.map((l) => (
             <li key={l.id}>
               <ListingCard listing={l} />

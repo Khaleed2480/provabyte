@@ -6,6 +6,12 @@ Provabyte is a freelance marketplace on Stellar testnet. Every milestone is a pr
 
 Most escrow holds the money until the client approves. If the client disappears, so does the payment. Here, every stalemate ends without the silent person.
 
+**Who it is for:** freelancers who deliver and then hear nothing, and clients who pay and then hear nothing. Mostly people working across borders, who cannot chase each other in court over a few hundred dollars.
+
+**Live on Stellar testnet.** Escrow contract: [`CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6`](https://stellar.expert/explorer/testnet/contract/CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6). [A freelancer paid after the client went silent](https://stellar.expert/explorer/testnet/tx/2b20c2e56c43bce230677e5c2aadec13d7378a648e7356672087cc4d73cd8bd8). Every other ending is in [PROOF.md](PROOF.md).
+
+**From the 2026 toolbox:** passkey wallets are OpenZeppelin smart accounts (v0.8), used through Smart Account Kit.
+
 ## How a job runs
 
 1. A client posts a job. Freelancers apply with a price, and the client hires one. Both cost a few Bytes, so spam is not free. Or a client finds a published service and opens a chat.
@@ -52,34 +58,46 @@ Open `/steal` and try to take 100 test USDC out of a live agreement, with no wal
 | `backend/contracts/escrow` | The Soroban escrow contract (Rust) |
 | `backend/api` | Accounts, wallets, jobs, listings, chat and offers (TypeScript, Postgres) |
 | `frontend` | The website (Next.js) |
+| `scripts/demo.mjs` | The one command demo |
 | `docs/INTEGRATION.md` | Every API endpoint |
 | `docs/VIDEO.md` | Demo video script and checklist |
 | `frontend/brand.md` | The design rules |
 
-## Run it
+## How to run
 
-You need Node 22.12 or newer. The contract is already deployed, but to use your own you also need Rust and the Stellar CLI 30.
+You need [Node 22.12 or newer](https://nodejs.org). Nothing else: no Rust, no database, no accounts and no keys.
 
 ```bash
-npm run setup
-
-# Build and deploy your own escrow and test USDC, and write backend/api/.env
-(cd backend/contracts && rustup target add wasm32v1-none && stellar contract build)
-npm --prefix backend/api run setup:testnet
-
-npm --prefix backend/api run dev     # API on http://localhost:4000
-npm --prefix frontend run dev        # Site on http://localhost:3000
+npm run demo
 ```
 
-No database is needed locally: without `DATABASE_URL` the API keeps its own embedded Postgres in `backend/api/data`.
+Then open http://localhost:3000. The first start takes a few minutes, most of it installing packages. The command makes its own test money and its own escrow on Stellar testnet, from the same contract code we published, then starts the API and the website. Press Ctrl+C to stop.
+
+**Environment variables.** None are needed. The command writes `backend/api/.env` and `frontend/.env.local` for you. [`backend/api/.env.example`](backend/api/.env.example) explains each one. Google sign-in is optional and stays off without its two keys.
+
+### Tests
+
+The contract tests need Rust. The rest need only Node.
 
 ```bash
+npm run setup                        # install packages, if you have not run the demo
 npm run check                        # contract, API and website tests, types, lint, build
 npm --prefix backend/api run e2e     # the whole journey, live on testnet (API must be running)
 npm --prefix backend/api run e2e:passkey   # the same with passkey wallets
 npm --prefix backend/api run e2e:devices   # add a second device, then lock out a lost one
 npm --prefix backend/api run e2e:bytes     # buy Bytes, spend them, get them back
 npm --prefix backend/api run vault   # lock the money behind /steal (needed once per escrow)
+```
+
+### Deploy your own from source
+
+This also needs the Stellar CLI 30. It replaces the published addresses in `frontend/src/data`.
+
+```bash
+(cd backend/contracts && rustup target add wasm32v1-none && stellar contract build)
+npm --prefix backend/api run setup:testnet
+npm --prefix backend/api run dev     # API on http://localhost:4000
+npm --prefix frontend run dev        # Site on http://localhost:3000
 ```
 
 ## Safety properties
@@ -112,3 +130,7 @@ npm --prefix backend/api run vault   # lock the money behind /steal (needed once
 - The text check catches common scam wording in English only, and does not read the chat.
 - On testnet anyone can get free USDC, so "Budget in wallet" proves less than it would with real money.
 - Private proof of income is planned and not built.
+
+## License
+
+[MIT](LICENSE)

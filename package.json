@@ -1,7 +1,9 @@
 {
   "name": "provabyte",
   "private": true,
+  "license": "MIT",
   "scripts": {
+    "demo": "node scripts/demo.mjs",
     "setup": "npm --prefix backend/api ci && npm --prefix frontend ci",
     "check": "npm run check:contracts && npm run check:api && npm run check:web",
     "check:contracts": "cargo test --manifest-path backend/contracts/Cargo.toml",

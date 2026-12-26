@@ -1,6 +1,6 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { TOKEN_DECIMALS } from "@/config";
-import deployment from "@/data/deployment.json";
+import { deployment } from "@/lib/deployment";
 import { api } from "@/lib/api";
 import { approveWithPasskey, type ExpectedCall } from "@/lib/passkey";
 import { currentWallet } from "@/lib/session";

@@ -12,7 +12,7 @@ export function MarketplacePreview() {
 
   useEffect(() => {
     fetchListings({ sort: "newest" })
-      .then((res) => setListings(res.listings.slice(0, 3)))
+      .then((res) => setListings(res.listings.slice(0, 4)))
       .catch(() => setFailed(true));
   }, []);
 

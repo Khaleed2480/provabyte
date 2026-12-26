@@ -1,5 +1,6 @@
 // Creates a test USDC issuer and treasury, deploys the escrow, and writes .env.
 // With --escrow-only it keeps the existing asset and accounts and deploys a new escrow.
+// With --demo it reuses the contract code already on testnet and leaves our published addresses alone.
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
@@ -11,7 +12,9 @@ const ENV = new URL("../.env", import.meta.url);
 const WASM = new URL("../../contracts/target/wasm32v1-none/release/provabyte_escrow.wasm", import.meta.url);
 // Lives with the website, so the judge page always shows what is really deployed.
 const OUT = new URL("../../../frontend/src/data/deployment.json", import.meta.url);
+const WEB_ENV = new URL("../../../frontend/.env.local", import.meta.url);
 const ARBITER_WINDOW = 2 * 86_400;
+const demo = process.argv.includes("--demo");
 
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
 const soroban = new rpc.Server("https://soroban-testnet.stellar.org");
@@ -74,8 +77,8 @@ async function newAsset() {
   for (const [key, value] of Object.entries(values)) env = setLine(env, key, value);
   // The issuer secret is kept only so more test USDC can be minted by hand.
   env += `\n# Not read by the API\nTESTNET_ISSUER_SECRET=${issuer.secret()}\n`;
-  writeFileSync(ENV, env, { mode: 0o600 });
   return {
+    env,
     treasury,
     token,
     usdc: { contract: token, issuer: issuer.publicKey(), note: "Test asset issued by us, not Circle USDC" },
@@ -90,6 +93,7 @@ function existingAsset() {
   if (!secret) throw new Error("No treasury secret in .env. Run without --escrow-only first.");
   const { issue, tokenContract } = saved.transactions;
   return {
+    env,
     treasury: Keypair.fromSecret(secret),
     token: saved.usdc.contract as string,
     usdc: saved.usdc,
@@ -100,17 +104,20 @@ function existingAsset() {
 const setLine = (env: string, key: string, value: string) =>
   env.replace(new RegExp(`^${key}=.*$`, "m"), () => `${key}=${value}`);
 
-const { treasury, token, usdc, transactions } = process.argv.includes("--escrow-only")
+const { env, treasury, token, usdc, transactions } = process.argv.includes("--escrow-only")
   ? existingAsset()
   : await newAsset();
 
-const wasm = readFileSync(WASM);
-const upload = await invoke(treasury, Operation.uploadContractWasm({ wasm }));
+// The same code we published, found on testnet by its hash. No Rust is needed for that.
+const published = demo ? JSON.parse(readFileSync(OUT, "utf8")) : null;
+const wasm = demo ? null : readFileSync(WASM);
+const wasmHash = wasm ? hash(wasm) : Buffer.from(published.escrowWasmHash, "hex");
+const uploadTx = wasm ? (await invoke(treasury, Operation.uploadContractWasm({ wasm }))).hash : published.transactions.upload;
 const deploy = await invoke(
   treasury,
   Operation.createCustomContract({
     address: new Address(treasury.publicKey()),
-    wasmHash: hash(wasm),
+    wasmHash,
     salt: randomBytes(32),
     constructorArgs: [new Address(token).toScVal(), nativeToScVal(ARBITER_WINDOW, { type: "u64" })],
   }),
@@ -118,7 +125,15 @@ const deploy = await invoke(
 const escrow = Address.fromScVal(deploy.value!).toString();
 console.log("escrow", escrow);
 
-writeFileSync(ENV, setLine(readFileSync(ENV, "utf8"), "PROVABYTE_ESCROW_CONTRACT_ID", escrow), { mode: 0o600 });
+// Written last, so a failed run leaves nothing half done.
+writeFileSync(ENV, setLine(env, "PROVABYTE_ESCROW_CONTRACT_ID", escrow), { mode: 0o600 });
+
+if (demo) {
+  const lines = [`NEXT_PUBLIC_ESCROW=${escrow}`, `NEXT_PUBLIC_USDC=${token}`, `NEXT_PUBLIC_TREASURY=${treasury.publicKey()}`];
+  writeFileSync(WEB_ENV, lines.join("\n") + "\n");
+  console.log("wrote backend/api/.env and frontend/.env.local");
+  process.exit(0);
+}
 
 mkdirSync(new URL(".", OUT), { recursive: true });
 writeFileSync(
@@ -128,10 +143,10 @@ writeFileSync(
       network: "testnet",
       deployedAt: new Date().toISOString(),
       escrow,
-      escrowWasmHash: Buffer.from(hash(wasm)).toString("hex"),
+      escrowWasmHash: wasmHash.toString("hex"),
       arbiterWindowSeconds: ARBITER_WINDOW,
       usdc: { ...usdc, treasury: treasury.publicKey() },
-      transactions: { ...transactions, upload: upload.hash, deploy: deploy.hash },
+      transactions: { ...transactions, upload: uploadTx, deploy: deploy.hash },
     },
     null,
     2,
