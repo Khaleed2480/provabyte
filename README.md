@@ -60,7 +60,7 @@ Open `/steal` and try to take 100 test USDC out of a live agreement, with no wal
 | `frontend` | The website (Next.js) |
 | `scripts/demo.mjs` | The one command demo |
 | `docs/INTEGRATION.md` | Every API endpoint |
-| `docs/VIDEO.md` | Demo video script and checklist |
+| `docs/VIDEO.md` | Demo video: scenes, words and what is real in it |
 | `frontend/brand.md` | The design rules |
 
 ## How to run

@@ -98,8 +98,9 @@
 @layer components {
   .shell { width: 100%; max-width: var(--container-page); margin: 0 auto; padding: 40px var(--spacing-gutter) 72px; }
   .shell-band { padding-block: clamp(56px, 8vw, 96px); }
-  .shell-form { max-width: 30rem; }
-  .shell-read { max-width: 46rem; }
+  /* Room for the text itself, with the side margins added on top. */
+  .shell-form { max-width: calc(30rem + 2 * var(--spacing-gutter)); }
+  .shell-read { max-width: calc(46rem + 2 * var(--spacing-gutter)); }
   .split { display: grid; gap: 32px 48px; }
   .split > * { min-width: 0; }
   @media (min-width: 1024px) {
@@ -223,7 +224,7 @@
   .fuse-date { font-size: 0.85rem; color: var(--muted); }
   .fuse-breached { background: repeating-linear-gradient(-45deg, #fff 0 6px, var(--soft) 6px 12px); padding-inline: 12px; }
 
-  .hash { font-size: 0.82rem; color: var(--muted); word-break: break-all; }
+  .hash { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 0.92rem; margin-bottom: 14px; }
   .meta strong { color: var(--ink); }
   .modal { width: min(30rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; overflow-y: auto; padding: 26px; background: var(--card); color: var(--ink); border: 4px double var(--ink); }
