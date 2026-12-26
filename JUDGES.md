@@ -47,7 +47,7 @@ Use two browsers, or one normal and one private window. No extension is needed. 
 npm run setup && npm run check
 ```
 
-Expect 20 contract tests, 49 API tests and 12 website tests to pass, then a clean type check, lint and build.
+Expect 20 contract tests, 50 API tests and 12 website tests to pass, then a clean type check, lint and build.
 
 ## Where to look in the code
 

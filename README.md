@@ -78,7 +78,7 @@ npm --prefix backend/api run vault   # lock the money behind /steal (needed once
 - The USDC is a test asset we issue. It is not Circle USDC.
 - Email accounts have their wallet key on our server, encrypted with AES-256-GCM. Passkey accounts do not.
 - Passkey wallets use OpenZeppelin smart account contracts. Our use of them, and the Smart Account Kit library, are unaudited.
-- A passkey belongs to one site address and is backed up only by the user's own device or browser account. There is no second key or recovery yet.
+- A passkey belongs to one site address and is backed up only by the user's own device or browser account. At every sign up and sign in we warn people whose passkey reports no backup. There is no second key or recovery yet.
 - The site's own code asks for the passkey, so a hacked website could still mislead a user.
 - The contract cannot start itself. Someone has to press Claim or Refund once a clock runs out.
 - The arbiter is one account run by the Provabyte team.

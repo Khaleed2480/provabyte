@@ -8,6 +8,7 @@ import PasskeyForm from "@/components/auth/PasskeyForm";
 import type { Role } from "@/components/auth/RolePicker";
 import { api } from "@/lib/api";
 import { getGoogleLoginUrl } from "@/lib/auth";
+import { askAboutBackup } from "@/lib/backup";
 import { safeNext } from "@/lib/nav";
 import { passkeysWork } from "@/lib/passkey";
 import { refreshSession, useSession } from "@/lib/session";
@@ -39,6 +40,7 @@ function AuthForm() {
 
   async function handleDone() {
     setLeaving(true);
+    askAboutBackup(true);
     await refreshSession();
     router.push(next);
   }

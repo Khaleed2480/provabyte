@@ -45,6 +45,20 @@ test("the same passkey signs back in, another one does not", async () => {
   expect((await post("/api/auth/passkey/login", { nonce: third, response: forged })).status).toBe(401);
 });
 
+test("the account knows whether its passkey is backed up, and checks again at each sign-in", async () => {
+  const backupOf = async (cookie: string) =>
+    (await h.app.inject({ url: "/api/wallet/me", headers: { cookie } })).json().passkey.backup;
+  expect(await backupOf((await join()).cookie)).toBe("device_only");
+
+  const key = softPasskey(ORIGIN);
+  key.setBackup("not_synced");
+  expect(await backupOf((await join(key)).cookie)).toBe("not_synced");
+  key.setBackup("synced");
+  const nonce = await nonceFor("login");
+  const back = await post("/api/auth/passkey/login", { nonce, response: key.get(challengeFor(nonce)) });
+  expect(await backupOf(back.cookie)).toBe("synced");
+});
+
 test("a sign-in cannot be replayed, or signed over the bare number", async () => {
   const me = await join();
   const nonce = await nonceFor("login");

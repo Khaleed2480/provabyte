@@ -77,6 +77,8 @@ Every change on chain takes three calls: prepare, sign, submit.
 
 A passkey wallet signs a permission instead of a transaction. Prepare returns `{ id, auth, latestLedger }`, the browser checks and signs `auth`, and submit takes `{ id, signedAuth }`. The passkey signs a hash of the sign-in number, never the number itself, so a sign-in can never approve a payment.
 
+`GET /api/wallet/me` includes `passkey.backup`: `synced`, `not_synced`, `device_only`, or `null` until an older account signs in again. The device reports it, and the site warns when it is not `synced`.
+
 | Action | Who | Extra fields |
 |---|---|---|
 | `fund` | Client | |

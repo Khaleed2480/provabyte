@@ -50,6 +50,10 @@ function toCose(point: string) {
   return isoCBOR.encode(new Map<number, any>([[1, 2], [3, -7], [-1, 1], [-2, bytes.slice(1, 33)], [-3, bytes.slice(33)]]) as any);
 }
 
+// The device signs this report, so the browser cannot make it up.
+const backupOf = (info: { credentialDeviceType: string; credentialBackedUp: boolean }) =>
+  info.credentialBackedUp ? "synced" : info.credentialDeviceType === "multiDevice" ? "not_synced" : "device_only";
+
 export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
   const origin = new URL(ctx.config.FRONTEND_URL);
   const expected = { expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: true };
@@ -92,9 +96,9 @@ export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
         [id, b.displayName, b.role],
       );
       const added = await q.query(
-        `INSERT INTO passkeys (credential_id, user_id, public_key, counter) VALUES ($1, $2, $3, $4)
+        `INSERT INTO passkeys (credential_id, user_id, public_key, counter, backup) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (credential_id) DO NOTHING RETURNING credential_id`,
-        [credential.id, id, publicKey, credential.counter],
+        [credential.id, id, publicKey, credential.counter, backupOf(result.registrationInfo)],
       );
       if (added.length === 0) throw badRequest("This passkey already has an account. Sign in instead.", "PasskeyTaken");
       await q.query("INSERT INTO wallets (user_id, public_key, active_mode) VALUES ($1, $2, 'passkey')", [id, address]);
@@ -122,8 +126,8 @@ export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
       credential: { id: row.credential_id, publicKey: toCose(row.public_key), counter: Number(row.counter) },
     }).catch(() => null);
     if (!result?.verified) throw new ApiError(401, "BadCredentials", "The passkey was not accepted. Try again.");
-    await ctx.db.query("UPDATE passkeys SET counter = $2 WHERE credential_id = $1", [
-      row.credential_id, result.authenticationInfo.newCounter,
+    await ctx.db.query("UPDATE passkeys SET counter = $2, backup = $3 WHERE credential_id = $1", [
+      row.credential_id, result.authenticationInfo.newCounter, backupOf(result.authenticationInfo),
     ]);
     await startSession(ctx, reply, row.id);
     return { user: toUser(row) };

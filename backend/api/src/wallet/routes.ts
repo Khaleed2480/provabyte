@@ -46,13 +46,13 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
     const [state, owed, [passkey]] = await Promise.all([
       ctx.stellar.account(address),
       ctx.escrow.owed(address),
-      ctx.db.query("SELECT credential_id, public_key FROM passkeys WHERE user_id = $1", [wallet.user_id]),
+      ctx.db.query("SELECT credential_id, public_key, backup FROM passkeys WHERE user_id = $1", [wallet.user_id]),
     ]);
     return {
       activeMode: wallet.active_mode,
       builtInMode: builtInMode(wallet),
       // Public halves only. The browser needs them to ask the device for a signature.
-      passkey: passkey ? { credentialId: passkey.credential_id, publicKey: passkey.public_key } : null,
+      passkey: passkey ? { credentialId: passkey.credential_id, publicKey: passkey.public_key, backup: passkey.backup } : null,
       managedPublicKey: wallet.public_key,
       varialPublicKey: wallet.varial_public_key,
       usdcTrustlineReady: state.hasTrustline,

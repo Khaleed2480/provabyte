@@ -7,6 +7,7 @@ import SendMoney from "@/components/SendMoney";
 import SignInGate from "@/components/SignInGate";
 import WalletMoney from "@/components/WalletMoney";
 import { explorerAddress } from "@/config";
+import { askAboutBackup, atRisk } from "@/lib/backup";
 import { logout, requestTestnetFaucet, saveWalletMode, updateAccount, type UserProfile } from "@/lib/auth";
 import { withdraw } from "@/lib/escrow";
 import { errorMessage } from "@/lib/http";
@@ -153,6 +154,12 @@ function Wallet({ user }: { user: UserProfile }) {
           {address && <WalletMoney key={address} address={address} />}
           <section className="card">
             <h2 className="mb-2 text-lg">Account</h2>
+            {atRisk(wallet?.passkey?.backup) && (
+              <div className="notice">
+                <p>Your login has no backup yet.</p>
+                <button type="button" className="ghost" onClick={() => askAboutBackup(true)}>How to fix it</button>
+              </div>
+            )}
             {user.role === "freelancer" && <p><Link href={`/freelancers/${user.id}`}>View my public profile</Link></p>}
             <div className="actions">
               {user.role !== "arbiter" && (

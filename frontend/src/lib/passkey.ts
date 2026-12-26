@@ -3,9 +3,10 @@ import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE } from "@/config";
 import deployment from "@/data/deployment.json";
 import type { UserProfile } from "@/lib/auth";
+import type { PasskeyBackup } from "@/lib/backup";
 import { http } from "@/lib/http";
 
-export type PasskeyInfo = { credentialId: string; publicKey: string };
+export type PasskeyInfo = { credentialId: string; publicKey: string; backup: PasskeyBackup };
 /** What the person clicked. Undefined arguments are not compared. */
 export type ExpectedCall = { contract: string; fn: string; args: (string | number | bigint | undefined)[]; deposit?: bigint };
 

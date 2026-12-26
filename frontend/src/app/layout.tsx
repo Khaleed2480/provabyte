@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import BackupWarning from "@/components/BackupWarning";
 import Footer from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </div>
         <Footer />
+        <BackupWarning />
       </body>
     </html>
   );

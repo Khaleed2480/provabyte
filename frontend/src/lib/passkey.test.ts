@@ -35,7 +35,7 @@ const ask = (invocation: xdr.SorobanAuthorizedInvocation, expected: ExpectedCall
     }),
   );
   const auth = new xdr.SorobanAuthorizationEntry({ rootInvocation: invocation, credentials }).toXdr("base64");
-  return approveWithPasskey({ auth, latestLedger: 100 }, { address: ME, passkey: { credentialId: "AAAA", publicKey: "BBBB" } }, expected);
+  return approveWithPasskey({ auth, latestLedger: 100 }, { address: ME, passkey: { credentialId: "AAAA", publicKey: "BBBB", backup: null } }, expected);
 };
 
 const PAY: ExpectedCall = { contract: USDC, fn: "transfer", args: [ME, THIEF, BigInt(50)] };

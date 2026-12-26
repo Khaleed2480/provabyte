@@ -175,6 +175,8 @@
   .hash { font-size: 0.82rem; color: var(--muted); word-break: break-all; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 0.92rem; margin-bottom: 14px; }
   .meta strong { color: var(--ink); }
+  .modal { width: min(30rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; overflow-y: auto; padding: 24px; background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px; box-shadow: 8px 8px 0 var(--ink); }
+  .modal::backdrop { background: #0d0d0cb3; }
   .alert { background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 10px 14px; margin: 12px 0; font-weight: 600; }
   .alert ul { margin: 6px 0 0; padding-left: 18px; font-weight: 500; }
   .notice { background: var(--faint); border: 1px solid #b5b5b5; border-radius: 6px; padding: 10px 14px; margin: 12px 0; word-break: break-word; }
