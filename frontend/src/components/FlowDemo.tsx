@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Ghost, { GONE } from "@/components/print/Ghost";
+import Stamp from "@/components/print/Stamp";
 import { formatCountdown } from "@/lib/time";
 
 type Tone = "clay" | "fuse" | "breach" | "ledger";
@@ -75,14 +77,17 @@ export default function FlowDemo() {
 
   const current = STEPS[state.step];
   const left = current.timer ? Math.max(0, current.timer.base - state.tick) : 0;
+  // The silent client breaks up during step 3 and never comes back.
+  const silence = state.step < 2 ? 0 : state.step === 2 ? 1 + state.tick * 2 : GONE;
   const progress = state.step / (STEPS.length - 1);
 
   return (
     <div className="doc" role="group" aria-label="Example agreement">
+      <div className="doc-sheet">
       <div className="doc-top">
         <span className="doc-title">Sample agreement</span>
         <span className="doc-live">
-          <span className="net">Example</span>
+          <span className="chip chip-muted">Example</span>
           <button
             type="button"
             className="ghost doc-pause"
@@ -100,7 +105,7 @@ export default function FlowDemo() {
           <dd className="mono">GBX7…4F2A</dd>
         </div>
         <div>
-          <dt>Client</dt>
+          <dt><Ghost level={silence}>Client</Ghost></dt>
           <dd className="mono">GCD3…91B3</dd>
         </div>
         <div>
@@ -137,7 +142,7 @@ export default function FlowDemo() {
             <span className="fuse-time mono">{left > 0 ? formatCountdown(left) : "Passed"}</span>
           </div>
         )}
-        {current.paid && <div className="seal">Paid</div>}
+        {current.paid && <Stamp>Paid</Stamp>}
         <p className="doc-caption" aria-live={playing ? "off" : "polite"}>
           {current.caption}
         </p>
@@ -164,6 +169,7 @@ export default function FlowDemo() {
             {step.label}
           </button>
         ))}
+      </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import deployment from "@/data/deployment.json";
+import { addCall, approveDeviceChange, codeOf, removeCall } from "@/lib/devices";
 import { approveWithPasskey, type ExpectedCall } from "@/lib/passkey";
 
 // A dishonest API must never get an approval, so the fingerprint prompt itself must not open.
@@ -25,7 +26,7 @@ function call(contract: string, fn: string, args: xdr.ScVal[], inside: xdr.Sorob
 }
 const transfer = (to: string, amount: number, from = ME) => call(USDC, "transfer", [address(from), address(to), i128(amount)]);
 
-const ask = (invocation: xdr.SorobanAuthorizedInvocation, expected: ExpectedCall) => {
+const permission = (invocation: xdr.SorobanAuthorizedInvocation) => {
   const credentials = xdr.SorobanCredentials.sorobanCredentialsAddress(
     new xdr.SorobanAddressCredentials({
       address: new Address(ME).toScAddress(),
@@ -34,9 +35,13 @@ const ask = (invocation: xdr.SorobanAuthorizedInvocation, expected: ExpectedCall
       signature: xdr.ScVal.scvVoid(),
     }),
   );
-  const auth = new xdr.SorobanAuthorizationEntry({ rootInvocation: invocation, credentials }).toXdr("base64");
-  return approveWithPasskey({ auth, latestLedger: 100 }, { address: ME, passkey: { credentialId: "AAAA", publicKey: "BBBB", backup: null } }, expected);
+  return new xdr.SorobanAuthorizationEntry({ rootInvocation: invocation, credentials }).toXdr("base64");
 };
+const WALLET = { address: ME, passkey: { credentialId: "AAAA", publicKey: "BBBB", backup: null, ruleId: 0, devices: 1 } };
+const ask = (invocation: xdr.SorobanAuthorizedInvocation, expected: ExpectedCall) =>
+  approveWithPasskey({ auth: permission(invocation), latestLedger: 100 }, WALLET, expected);
+const askDevice = (invocation: xdr.SorobanAuthorizedInvocation, expected: ExpectedCall) =>
+  approveDeviceChange({ id: "", auth: permission(invocation), latestLedger: 100 }, WALLET, expected);
 
 const PAY: ExpectedCall = { contract: USDC, fn: "transfer", args: [ME, THIEF, BigInt(50)] };
 const FUND: ExpectedCall = { contract: ESCROW, fn: "fund", args: [7], deposit: BigInt(50) };
@@ -70,5 +75,40 @@ describe("what the passkey is asked to approve", () => {
   ])("refuses %s", async (_, invocation, expected) => {
     await expect(ask(invocation, expected)).rejects.toThrow(/did not match/);
     expect(prompt).not.toHaveBeenCalled();
+  });
+});
+
+describe("adding and removing devices", () => {
+  const LAPTOP = { credentialId: "CCCC", publicKey: "DDDD" };
+  const OTHER = { credentialId: "CCCC", publicKey: "DDDE" };
+  const asCall = (e: ExpectedCall) => call(e.contract, e.fn, e.args as xdr.ScVal[]);
+
+  test.each([
+    ["the device on screen", addCall(ME, LAPTOP)],
+    ["removing the chosen device", removeCall(ME, 3)],
+  ])("asks for %s", async (_, expected) => {
+    await expect(askDevice(asCall(expected), expected)).rejects.toThrow(/prompt was closed/);
+    expect(prompt).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ["another key than the one on screen", asCall(addCall(ME, OTHER)), addCall(ME, LAPTOP)],
+    ["removing another device", asCall(removeCall(ME, 0)), removeCall(ME, 3)],
+    ["a payment behind the approve button", transfer(THIEF, 50), addCall(ME, LAPTOP)],
+    ["another wallet", asCall(addCall(THIEF, LAPTOP)), addCall(ME, LAPTOP)],
+  ])("refuses %s", async (_, invocation, expected) => {
+    await expect(askDevice(invocation, expected)).rejects.toThrow(/did not match/);
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  test("a payment prompt can never add a device", async () => {
+    const add = addCall(ME, LAPTOP);
+    await expect(ask(asCall(add), add)).rejects.toThrow();
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  test("the code changes with the key", async () => {
+    expect(await codeOf(LAPTOP)).toMatch(/^[0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4}$/);
+    expect(await codeOf(LAPTOP)).not.toBe(await codeOf(OTHER));
   });
 });

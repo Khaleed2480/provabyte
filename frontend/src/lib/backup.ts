@@ -19,4 +19,6 @@ export function askAboutBackup(ask: boolean) {
 export const useBackupQuestion = () =>
   useSyncExternalStore(subscribe, () => sessionStorage.getItem(KEY) !== null, () => false);
 
-export const atRisk = (backup: PasskeyBackup | undefined) => backup === "not_synced" || backup === "device_only";
+/** True when losing this one device would lose the account: no backup, and no second device. */
+export const atRisk = (passkey: { backup: PasskeyBackup; devices: number } | null | undefined) =>
+  Boolean(passkey && passkey.devices < 2 && (passkey.backup === "not_synced" || passkey.backup === "device_only"));

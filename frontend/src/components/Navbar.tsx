@@ -14,7 +14,7 @@ type Item = { label: string; href: string; count?: number; countLabel?: string }
 function Badge({ count = 0, label }: { count?: number; label?: string }) {
   if (count === 0) return null;
   return (
-    <span className="mono rounded-full bg-white px-2 text-xs font-semibold text-ink">
+    <span className="mono bg-white px-2 text-xs font-semibold text-ink">
       {count}
       <span className="sr-only"> {label}</span>
     </span>
@@ -89,7 +89,7 @@ export function Navbar() {
   return (
     <header className="night on-dark sticky top-0 z-50 border-b border-night-line">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 font-bold no-underline">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 font-semibold no-underline">
           <BrandMark /> Provabyte
         </Link>
 
@@ -101,7 +101,7 @@ export function Navbar() {
 
         <div className={`flex items-center gap-2 ${ready ? "" : "invisible"}`}>
           {user ? (
-            <Link href="/wallet" className="btn ghost text-sm" aria-label={`Wallet of ${user.displayName}`}>
+            <Link href="/wallet" className="btn ghost text-sm">
               Wallet
               {wallet && <span className="mono font-medium text-night-muted">{Number(wallet.balances.usdc).toFixed(2)}</span>}
             </Link>

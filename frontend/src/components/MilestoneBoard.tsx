@@ -2,6 +2,7 @@
 
 import FuseTimer from "@/components/FuseTimer";
 import Money from "@/components/Money";
+import Stamp from "@/components/print/Stamp";
 import StatusChip from "@/components/StatusChip";
 import DeliveryForm from "@/components/agreement/DeliveryForm";
 import DisputePanel from "@/components/agreement/DisputePanel";
@@ -19,8 +20,8 @@ function Outcome({ milestone: m }: { milestone: Milestone }) {
   if (m.status === "Released") {
     const full = m.paid === m.amount;
     return (
-      <div className="flex items-center gap-4">
-        <div className="seal">{full ? "Paid" : "Split"}</div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Stamp>{full ? "Paid" : "Split"}</Stamp>
         <p className="m-0">
           Freelancer received <b className="mono">{m.paid}</b> of {m.amount} USDC.{!full && " The rest went back to the client."}
         </p>

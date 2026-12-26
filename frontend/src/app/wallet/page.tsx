@@ -3,6 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import Rosette from "@/components/print/Rosette";
+import Devices from "@/components/Devices";
 import SendMoney from "@/components/SendMoney";
 import SignInGate from "@/components/SignInGate";
 import WalletMoney from "@/components/WalletMoney";
@@ -86,9 +88,10 @@ function Wallet({ user }: { user: UserProfile }) {
 
       <div className="split">
         <div>
-          <section className="night on-dark rounded-doc p-6 md:p-8" aria-label="Balance">
+          <section className="banknote night on-dark" aria-label="Balance">
+            <Rosette of={address} bands={5} strands={7} inner={20} />
             <p className="m-0 text-night-muted">Balance</p>
-            <p className="mono mb-1 text-5xl font-semibold tracking-tight">
+            <p className="mono mb-1 text-5xl font-medium tracking-tight sm:text-6xl">
               {Number(wallet?.balances.usdc ?? 0).toFixed(2)}
               <span className="font-sans text-lg tracking-normal text-night-muted">{" test USDC"}</span>
             </p>
@@ -141,6 +144,8 @@ function Wallet({ user }: { user: UserProfile }) {
               ))}
             </div>
           </section>
+
+          {wallet?.passkey && wallet.builtInMode === "passkey" && <Devices address={wallet.managedPublicKey} passkey={wallet.passkey} />}
         </div>
 
         <aside>
@@ -154,7 +159,7 @@ function Wallet({ user }: { user: UserProfile }) {
           {address && <WalletMoney key={address} address={address} />}
           <section className="card">
             <h2 className="mb-2 text-lg">Account</h2>
-            {atRisk(wallet?.passkey?.backup) && (
+            {atRisk(wallet?.passkey) && (
               <div className="notice">
                 <p>Your login has no backup yet.</p>
                 <button type="button" className="ghost" onClick={() => askAboutBackup(true)}>How to fix it</button>

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import PersonMark from "@/components/print/PersonMark";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { initials, ListingGrid } from "@/components/market/ListingCard";
+import { ListingGrid } from "@/components/market/ListingCard";
 import { errorMessage } from "@/lib/http";
 import { fetchFreelancerProfile, updateMyProfile, type FreelancerProfile } from "@/lib/marketplace";
 import { useSession } from "@/lib/session";
@@ -86,7 +87,7 @@ function Profile() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-5">
-        <span className="avatar h-18 w-18 text-2xl" aria-hidden="true">{initials(profile.displayName)}</span>
+        <PersonMark name={profile.displayName} large />
         <div className="min-w-0 flex-1">
           <h1 className="page-title mb-1 wrap-anywhere">{profile.displayName}</h1>
           <p className="m-0 text-muted">{profile.headline || "Freelancer on Provabyte"}</p>

@@ -47,6 +47,19 @@ Agreement #11, run by `npm --prefix backend/api run e2e:passkey` on 26 December 
 
 The script also confirmed that another person's passkey cannot fund for the client.
 
+## A second device, and a lost one
+
+Run by `npm --prefix backend/api run e2e:devices` on 26 December 2026, on wallet `CBFCCPDBI2ZMJ75RFK56VGHTKFFUAPCWVD5NJMDRLAZCBRXOTQ4UNZIQ`. A script stood in for both fingerprint readers.
+
+| Step | Transaction |
+|---|---|
+| The phone lets the laptop in | [`cf2f8772eb2f`](https://stellar.expert/explorer/testnet/tx/cf2f8772eb2f8f278e0a971432ce9e260522e9e721d573efec512d7c44ef8d40) |
+| The laptop pays 5 USDC on its own | [`c66507da0696`](https://stellar.expert/explorer/testnet/tx/c66507da0696f4880d957f504e2c8234b34b1d8fe92665301bb2127279ddfd4b) |
+| The laptop removes the lost phone | [`ac31ecd65186`](https://stellar.expert/explorer/testnet/tx/ac31ecd65186179f989e6b52426645527fad8ed9a9996e5ca8b2da1a5d046972) |
+| The laptop still pays | [`9fab09d0e24d`](https://stellar.expert/explorer/testnet/tx/9fab09d0e24d0c6c521c353e8c5894caad247b297180e7f9bb03137805763ec1) |
+
+The script also confirmed that these were refused: the laptop signing in before approval, the laptop approving itself, and the removed phone paying, signing in or using its old session.
+
 ## Attempts to steal
 
 Agreement #12 holds 100 test USDC, [`6cc8e03e234f`](https://stellar.expert/explorer/testnet/tx/6cc8e03e234ff52b80acf4475c15e11a6c2ff614286c4478c22d028eb8d0dd53). The `/steal` page lets anyone attack it. Two of our own attempts, both recorded by the network as failed:
@@ -61,5 +74,6 @@ The three insider attempts (claim early, refund early, settle without a dispute)
 ## What went wrong along the way
 
 - **The first passkey payment into escrow was refused.** The wallet contract wants one rule for each step, and funding has two: the call and the deposit inside it. We sent one. The wallet blocked it until we fixed that.
+- **Two keys in one rule would lock people out.** In this wallet contract every signer in a rule must approve, so adding a second phone to the first rule would make each payment need both. Each device gets a rule of its own instead.
 
 - **Storage rent.** The first deployment kept its data alive for as long as the network allows. Creating one agreement was quoted at 36 XLM, because the first caller also paid rent on the contract code. We changed it to a rolling 30 days and redeployed, which cut that quote to 4.8 XLM. The first contract was never used.

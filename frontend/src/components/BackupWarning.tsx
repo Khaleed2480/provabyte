@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { askAboutBackup, atRisk, useBackupQuestion } from "@/lib/backup";
 import { useSession } from "@/lib/session";
@@ -16,9 +17,9 @@ const FIX = {
   device_only: {
     title: "This login has no backup",
     steps: [
-      "The passkey you chose cannot be copied to another device.",
-      "To be safe, create a new account and save its passkey in Google Password Manager or iCloud Keychain.",
-      "If this account already holds money, send it to the new account from the wallet page.",
+      "The passkey you chose cannot be copied, so it lives on this device only.",
+      "Add a second phone or computer now. Either one can then sign in and pay.",
+      "If you lose one, use the other to remove it.",
     ],
   },
 };
@@ -29,7 +30,7 @@ export default function BackupWarning() {
   const { user, wallet } = useSession();
   const box = useRef<HTMLDialogElement>(null);
   const backup = wallet?.passkey?.backup;
-  const fix = user && asked && atRisk(backup) ? FIX[backup === "not_synced" ? "not_synced" : "device_only"] : null;
+  const fix = user && asked && atRisk(wallet?.passkey) ? FIX[backup === "not_synced" ? "not_synced" : "device_only"] : null;
   const open = fix !== null;
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function BackupWarning() {
   if (!fix) return null;
   return (
     <dialog ref={box} className="modal" aria-labelledby="backup-title" onClose={() => askAboutBackup(false)}>
-      <h2 id="backup-title" className="text-2xl">{fix.title}</h2>
+      <h2 id="backup-title" className="serif text-3xl">{fix.title}</h2>
       <p className="mt-3">
         <b>If you lose this device, you lose this account and its money.</b> Only you hold the key, so we cannot recover it.
       </p>
@@ -51,9 +52,10 @@ export default function BackupWarning() {
           </li>
         ))}
       </ol>
-      <button type="button" className="mt-6 w-full" onClick={() => box.current?.close()}>
-        I understand
-      </button>
+      <div className="mt-6 grid gap-2.5">
+        <Link href="/wallet#devices" className="btn w-full" onClick={() => box.current?.close()}>Add another device</Link>
+        <button type="button" className="ghost w-full" onClick={() => box.current?.close()}>I understand</button>
+      </div>
     </dialog>
   );
 }

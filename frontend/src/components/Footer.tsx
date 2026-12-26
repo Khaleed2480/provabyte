@@ -10,6 +10,7 @@ const GROUPS = [
 export default function Footer() {
   return (
     <footer className="night on-dark">
+      <div className="weave" aria-hidden="true" />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_2fr]">
         <div>
           <p className="flex items-center gap-2.5 font-bold">

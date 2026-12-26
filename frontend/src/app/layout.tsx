@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import BackupWarning from "@/components/BackupWarning";
 import Footer from "@/components/Footer";
+import { StampInk } from "@/components/print/Stamp";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:bg-card focus:px-4 focus:py-2 focus:font-semibold">
           Skip to content
         </a>
+        <StampInk />
         <Navbar />
         <div id="content" tabIndex={-1} className="flex-1 outline-none">
           {children}

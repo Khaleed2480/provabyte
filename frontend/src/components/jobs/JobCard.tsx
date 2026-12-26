@@ -9,12 +9,12 @@ export const applicants = (n: number) => (n === 0 ? "No applications yet" : `${n
 
 export default function JobCard({ job, note }: { job: Job; note?: string }) {
   return (
-    <Link href={`/jobs/${job.id}`} className="card card-link mb-0">
+    <Link href={`/jobs/${job.id}`} className="card card-link">
       <span className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h3 className="text-lg leading-snug wrap-anywhere">
+        <h3 className="serif text-2xl leading-tight wrap-anywhere">
           {job.title} {STATE[job.status] && <span className="chip chip-muted">{STATE[job.status]}</span>}
         </h3>
-        <Money amount={job.budgetUsdc} className="text-lg" />
+        <Money amount={job.budgetUsdc} className="text-2xl" />
       </span>
       <span className="mt-2 line-clamp-2 text-muted wrap-anywhere">{job.description}</span>
       <span className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
@@ -28,7 +28,7 @@ export default function JobCard({ job, note }: { job: Job; note?: string }) {
 
 export function JobList({ jobs }: { jobs: Job[] | null }) {
   return (
-    <ul className="m-0 grid list-none gap-3 p-0" aria-busy={jobs === null}>
+    <ul className="index" aria-busy={jobs === null}>
       {jobs === null
         ? [1, 2, 3].map((n) => <li key={n} className="skeleton min-h-32" />)
         : jobs.map((job) => (

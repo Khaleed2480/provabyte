@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Rosette from "@/components/print/Rosette";
 import Money from "@/components/Money";
 import MoneyBar from "@/components/MoneyBar";
 import { explorerAddress } from "@/config";
@@ -30,6 +31,10 @@ export default function Summary({ agreement: a, wallet }: Props) {
       {a.conversationId && (
         <Link href={`/messages/${a.conversationId}`} className="btn ghost mt-3 w-full">Open the chat</Link>
       )}
+      <div className="terms-seal">
+        <Rosette of={a.termsHash} bands={4} strands={6} inner={18} />
+        <p>This seal is drawn from the terms. Change one word and it would look different.</p>
+      </div>
       <details>
         <summary>Terms fingerprint</summary>
         <p className="hash mono mt-2">{a.termsHash}</p>

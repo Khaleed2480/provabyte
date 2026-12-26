@@ -41,17 +41,20 @@ Use two browsers, or one normal and one private window. No extension is needed. 
 6. Window A: open the agreement and submit a delivery. Then do nothing in window B.
 7. After one minute, window A can press **Claim payment**. The client never had to answer.
 
+Joined with a passkey? On the wallet page, **Add another device** shows a code to scan with your phone. This needs the deployed site, because a phone cannot open `localhost`.
+
 ## 3. Run the tests (1 minute, after installing)
 
 ```bash
 npm run setup && npm run check
 ```
 
-Expect 20 contract tests, 50 API tests and 12 website tests to pass, then a clean type check, lint and build.
+Expect 20 contract tests, 56 API tests and 20 website tests to pass, then a clean type check, lint and build.
 
 ## Where to look in the code
 
 - `backend/contracts/escrow/src/lib.rs`: the whole contract. `close` is the only way a milestone can end.
 - `backend/contracts/escrow/src/test_invariant.rs`: the money and liveness test.
 - `frontend/src/lib/passkey.ts`: what a passkey is asked to approve, and what the browser refuses first.
+- `frontend/src/lib/devices.ts` and `backend/api/src/wallet/devices.ts`: how a second device joins, and how a lost one is removed.
 - `backend/api/src/stellar/guard.ts`: what the server refuses to sign for email accounts.

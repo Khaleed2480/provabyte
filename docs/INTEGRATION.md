@@ -13,7 +13,7 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 |---|---|---|
 | `POST /api/auth/email` | Public | Register or log in. `mode` is `register` or `login` |
 | `POST /api/auth/passkey/options` | Public | `kind` is `register` or `login`. Returns `{ nonce, rpId, rpName }` |
-| `POST /api/auth/passkey/register` | Public | `nonce`, `displayName`, `role`, `response`. Creates the account and its wallet contract |
+| `POST /api/auth/passkey/register` | Public | `nonce`, `displayName`, `role`, `response`, and an optional `device` name. Creates the account and its wallet contract |
 | `POST /api/auth/passkey/login` | Public | `nonce`, `response` |
 | `GET /api/auth/google?role=client` | Public | Start Google sign-in |
 | `GET /api/auth/google/callback` | Public | Finish Google sign-in and redirect to `/wallet` |
@@ -25,6 +25,13 @@ The website calls `/api/...` on its own domain and Next.js forwards it to the ba
 | `POST /api/wallet/faucet` | Session | 100 test USDC. Limited to 1,000 a day |
 | `POST /api/wallet/mode` | Session | Switch between the built-in wallet (`managed` or `passkey`) and `varial` |
 | `POST /api/wallet/send/prepare` | Session | `to`, `amount`. Prepares a USDC payment from the active wallet |
+| `GET /api/wallet/devices` | Session | Devices on this passkey account, and the one asking to join, if any |
+| `POST /api/wallet/devices/link` | Session | Start a link for a new device. Works once, for 15 minutes |
+| `DELETE /api/wallet/devices/link` | Session | Cancel the link and refuse whoever asked |
+| `POST /api/wallet/devices/approve/prepare` | Session | `credentialId`. Prepares the wallet change that lets the asking device in |
+| `POST /api/wallet/devices/remove/prepare` | Session | `credentialId`. Prepares the wallet change that locks a device out |
+| `POST /api/device-link/open` | Link token | `token`. Whose account it is, and whether the device is in yet |
+| `POST /api/device-link/ask` | Link token | `token`, `nonce`, `label`, `response`. The new device asks to join |
 | `POST /api/wallet/sign` | Session | Sign a transaction this API prepared for this wallet |
 
 ## Marketplace
@@ -77,7 +84,9 @@ Every change on chain takes three calls: prepare, sign, submit.
 
 A passkey wallet signs a permission instead of a transaction. Prepare returns `{ id, auth, latestLedger }`, the browser checks and signs `auth`, and submit takes `{ id, signedAuth }`. The passkey signs a hash of the sign-in number, never the number itself, so a sign-in can never approve a payment.
 
-`GET /api/wallet/me` includes `passkey.backup`: `synced`, `not_synced`, `device_only`, or `null` until an older account signs in again. The device reports it, and the site warns when it is not `synced`.
+Each device has its own rule in the wallet contract, and signs with its own `passkey.ruleId`. `passkey.devices` counts them, up to 5.
+
+`GET /api/wallet/me` includes `passkey.backup`: `synced`, `not_synced`, `device_only`, or `null` until an older account signs in again. The device reports it, and the site warns when it is not `synced` and there is no second device.
 
 | Action | Who | Extra fields |
 |---|---|---|

@@ -59,6 +59,7 @@ No database is needed locally: without `DATABASE_URL` the API keeps its own embe
 npm run check                        # contract, API and website tests, types, lint, build
 npm --prefix backend/api run e2e     # the whole journey, live on testnet (API must be running)
 npm --prefix backend/api run e2e:passkey   # the same with passkey wallets
+npm --prefix backend/api run e2e:devices   # add a second device, then lock out a lost one
 npm --prefix backend/api run vault   # lock the money behind /steal (needed once per escrow)
 ```
 
@@ -70,6 +71,7 @@ npm --prefix backend/api run vault   # lock the money behind /steal (needed once
 - **A blocked receiver blocks nobody else.** If a transfer fails, that amount waits for its owner and the other side is still paid.
 - **We cannot spend from a passkey wallet.** It is a smart account contract that checks the passkey itself. Our server only pays the network fee.
 - **The browser checks before the passkey prompt opens.** If the API swaps the amount, the receiver or the action, nothing is signed. Tests try 10 swaps.
+- **Only your own device can let another one in.** A new device makes its own key, and a device that already controls the wallet approves it on chain. Both screens work out the same code from that key, so our server cannot swap it. A lost device can be removed from any other one, and the wallet contract then refuses its key.
 - **The server signs only what it built.** For email accounts, it signs a transaction only if this API prepared it for that wallet, and only if it is one call to the escrow or a payment the owner asked for. Tests try more than 20 ways around this.
 
 ## Honest limits
@@ -78,7 +80,8 @@ npm --prefix backend/api run vault   # lock the money behind /steal (needed once
 - The USDC is a test asset we issue. It is not Circle USDC.
 - Email accounts have their wallet key on our server, encrypted with AES-256-GCM. Passkey accounts do not.
 - Passkey wallets use OpenZeppelin smart account contracts. Our use of them, and the Smart Account Kit library, are unaudited.
-- A passkey belongs to one site address and is backed up only by the user's own device or browser account. At every sign up and sign in we warn people whose passkey reports no backup. There is no second key or recovery yet.
+- A passkey belongs to one site address and is backed up only by the user's own device or browser account. At every sign up and sign in we warn people whose passkey has no backup and no second device. Someone who loses every device, with no backup, cannot get the account back.
+- Any device on an account has full control, including removing the others. If a phone is stolen unlocked, remove it from another device quickly.
 - The site's own code asks for the passkey, so a hacked website could still mislead a user.
 - The contract cannot start itself. Someone has to press Claim or Refund once a clock runs out.
 - The arbiter is one account run by the Provabyte team.

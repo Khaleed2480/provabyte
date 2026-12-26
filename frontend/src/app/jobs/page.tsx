@@ -31,7 +31,7 @@ function Mine({ mine }: { mine: MyJobs | null }) {
       {mine.applied.length > 0 && (
         <>
           <h2 className="section-title">Jobs you applied to</h2>
-          <ul className="m-0 grid list-none gap-3 p-0">
+          <ul className="index">
             {mine.applied.map(({ proposal, job }) => (
               <li key={proposal.id}>
                 <JobCard job={job} note={proposal.status === "hired" ? "You are hired" : `You asked for ${proposal.priceUsdc} USDC`} />

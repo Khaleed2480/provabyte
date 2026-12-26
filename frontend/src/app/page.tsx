@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
 import { MarketplacePreview } from "@/components/MarketplacePreview";
+import ClockPie from "@/components/print/ClockPie";
+import Rosette from "@/components/print/Rosette";
 import SilenceExplorer from "@/components/SilenceExplorer";
 import evidence from "@/data/evidence.json";
 import vault from "@/data/vault.json";
@@ -30,11 +32,11 @@ export default function HomePage() {
 
       <section className="shell shell-band">
         <h2 className="page-title">How a job runs</h2>
-        <ol className="mt-8 grid list-none gap-x-10 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="steps mt-10">
           {STEPS.map(([title, text], i) => (
-            <li key={title} className="border-t-[1.5px] border-ink pt-4">
-              <span className="mono text-sm font-semibold text-muted">{i + 1}</span>
-              <h3 className="mt-1 text-xl">{title}</h3>
+            <li key={title} className="step">
+              <ClockPie part={(i + 1) / STEPS.length} />
+              <h3 className="serif mt-4 text-2xl">{title}</h3>
               <p className="mt-2 text-muted">{text}</p>
             </li>
           ))}
@@ -44,8 +46,11 @@ export default function HomePage() {
         </p>
       </section>
 
-      <section className="night on-dark border-b border-night-line">
-        <div className="shell shell-band grid items-end gap-8 md:grid-cols-[1.6fr_1fr]">
+      <section className="night on-dark relative overflow-hidden border-b border-night-line">
+        <div className="corner-seal" aria-hidden="true">
+          <Rosette of={`Agreement ${vault.agreementId}`} bands={6} strands={8} inner={14} />
+        </div>
+        <div className="shell shell-band relative grid items-end gap-8 md:grid-cols-[1.6fr_1fr]">
           <div>
             <h2 className="page-title">Try to steal it.</h2>
             <p className="lede mb-0">

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import PersonMark from "@/components/print/PersonMark";
 import { useState } from "react";
-import { initials } from "@/components/market/ListingCard";
 import { chat, type ConversationSummary } from "@/lib/chat";
 import { errorMessage } from "@/lib/http";
 import { usePolling } from "@/lib/usePolling";
@@ -32,7 +32,7 @@ export default function Inbox({ openId }: { openId: string | null }) {
       )}
       {threads?.map((t) => (
         <Link key={t.id} href={`/messages/${t.id}`} className="inbox-row" aria-current={t.id === openId ? "page" : undefined}>
-          <span className="avatar" aria-hidden="true">{initials(t.with)}</span>
+          <PersonMark name={t.with} />
           <span className="thread-text flex-1">
             <b>{t.with}</b> <span className="small">{t.myRole === "client" ? "You are hiring" : "You are working"}</span>
             <span className="thread-last">{t.lastMessage ?? t.listingTitle ?? "No messages yet"}</span>

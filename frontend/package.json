@@ -11,8 +11,15 @@
     "check": "tsc --noEmit && eslint src && vitest run && next build"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/archivo": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/redaction": "^6.0.0",
+    "@fontsource/redaction-10": "^6.0.0",
+    "@fontsource/redaction-100": "^6.0.0",
+    "@fontsource/redaction-20": "^6.0.0",
+    "@fontsource/redaction-35": "^6.0.0",
+    "@fontsource/redaction-50": "^6.0.0",
+    "@fontsource/redaction-70": "^6.0.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.5.0",
@@ -20,7 +27,8 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "smart-account-kit": "^0.11.1"
+    "smart-account-kit": "^0.11.1",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

@@ -41,5 +41,15 @@
       "approve": "b750650490e5d314f1ff7ed12c24241e54242391f61cdd952b29a6c3a938428b",
       "send": "2b3b96a00e5d39d2d5c183befc339883b9c6062c0a3097744af4c4e8869fd547"
     }
+  },
+  "devices": {
+    "at": "2026-12-26T12:01:26.847Z",
+    "wallet": "CBFCCPDBI2ZMJ75RFK56VGHTKFFUAPCWVD5NJMDRLAZCBRXOTQ4UNZIQ",
+    "steps": {
+      "add": "cf2f8772eb2f8f278e0a971432ce9e260522e9e721d573efec512d7c44ef8d40",
+      "paidByNewDevice": "c66507da0696f4880d957f504e2c8234b34b1d8fe92665301bb2127279ddfd4b",
+      "remove": "ac31ecd65186179f989e6b52426645527fad8ed9a9996e5ca8b2da1a5d046972",
+      "paidAfterRemoval": "9fab09d0e24d0c6c521c353e8c5894caad247b297180e7f9bb03137805763ec1"
+    }
   }
 }

@@ -1,12 +1,21 @@
 import Link from "next/link";
 import FlowDemo from "@/components/FlowDemo";
+import { GhostOnce } from "@/components/print/Ghost";
+import HeroEngraving from "@/components/print/HeroEngraving";
+import Rosette from "@/components/print/Rosette";
 
 export function HeroSection() {
   return (
-    <section className="night on-dark">
-      <div className="hero mx-auto max-w-6xl px-5 pb-20 pt-12 md:pb-28 md:pt-20">
-        <div className="hero-copy">
-          <h1>Escrow you cannot be ghosted on.</h1>
+    <section className="night on-dark relative overflow-hidden">
+      <HeroEngraving
+        back={<Rosette of="Provabyte escrow" bands={6} strands={8} inner={16} />}
+        front={<Rosette of="Provabyte clock" bands={5} strands={7} inner={22} />}
+      />
+      <div className="hero relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pb-28 md:pt-20">
+        <div>
+          <h1>
+            Escrow you cannot be <GhostOnce>ghosted</GhostOnce> on.
+          </h1>
           <p className="lede">
             Hire or get hired, agree the milestones in chat, and lock the money in a contract. If someone goes silent, a clock
             decides.
@@ -23,6 +32,7 @@ export function HeroSection() {
         </div>
         <FlowDemo />
       </div>
+      <div className="weave" aria-hidden="true" />
     </section>
   );
 }

@@ -4,8 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import PersonMark from "@/components/print/PersonMark";
 import Money from "@/components/Money";
-import { initials } from "@/components/market/ListingCard";
 import { errorMessage } from "@/lib/http";
 import { deleteListing, fetchListingById, startConversationFromListing, updateListing, type ServiceListing } from "@/lib/marketplace";
 import { signInHref } from "@/lib/nav";
@@ -131,7 +131,7 @@ function Detail() {
             <h2 className="section-title">Offered by</h2>
             <Link href={`/freelancers/${listing.freelancerId}`} className="card card-link">
               <span className="flex items-center gap-3">
-                <span className="avatar" aria-hidden="true">{initials(listing.freelancer.displayName)}</span>
+                <PersonMark name={listing.freelancer.displayName} />
                 <span>
                   <b>{listing.freelancer.displayName}</b>
                   <br />

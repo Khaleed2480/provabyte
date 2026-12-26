@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import TxLink from "@/components/agreement/TxLink";
+import Rosette from "@/components/print/Rosette";
+import Stamp from "@/components/print/Stamp";
 import vault from "@/data/vault.json";
 import { ATTACKS, attempt, readVault, type Attack, type Attempt } from "@/lib/heist";
 import { errorMessage } from "@/lib/http";
@@ -14,13 +16,16 @@ const WHO: Record<Attack["who"], string> = {
 };
 
 type Outcome = Attempt | { failed: string };
+const held = (o: Outcome | undefined) => o !== undefined && "refused" in o && o.refused;
 
 function Result({ outcome, lesson }: { outcome: Outcome; lesson: string }) {
   if ("failed" in outcome) return <p role="alert" className="alert">{outcome.failed}</p>;
   return (
-    <div role="status" className="notice">
+    <div role="status" className="verdict">
       <p>
-        <span className={`chip ${outcome.refused ? "chip-ledger" : "chip-breach"}`}>{outcome.refused ? "Refused" : "It worked"}</span>{" "}
+        <Stamp className="stamp-big">{outcome.refused ? "Refused" : "It worked"}</Stamp>
+      </p>
+      <p>
         <b>{outcome.reason}</b>
       </p>
       {outcome.refused && <p>{lesson}</p>}
@@ -41,7 +46,7 @@ export default function Heist() {
   const [offline, setOffline] = useState(false);
   const [running, setRunning] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
-  const refused = Object.values(outcomes).filter((o) => "refused" in o && o.refused).length;
+  const refused = Object.values(outcomes).filter(held).length;
 
   useEffect(() => {
     readVault().then(setLocked, () => setOffline(true));
@@ -62,13 +67,13 @@ export default function Heist() {
 
   return (
     <div className="split">
-      <ol className="m-0 grid list-none gap-3 p-0">
+      <ol className="index">
         {ATTACKS.map((a) => (
-          <li key={a.id} className="card mb-0">
+          <li key={a.id} className="card">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <div className="min-w-0 flex-[1_1_18rem]">
                 <p className="small m-0 font-semibold">{WHO[a.who]}</p>
-                <h2 className="text-lg">{a.title}</h2>
+                <h2 className="serif text-2xl">{a.title}</h2>
                 <p className="mt-1 text-muted">{a.plan}</p>
               </div>
               <button type="button" disabled={running !== null} onClick={() => handleAttempt(a.id)} aria-label={`Try it: ${a.title}`}>
@@ -81,15 +86,21 @@ export default function Heist() {
       </ol>
 
       <aside className="split-aside card max-lg:order-first" aria-label="The target">
-        <p className="small m-0">Still locked in agreement #{vault.agreementId}</p>
-        <p className="text-4xl" aria-live="polite">
-          <span className="mono money">
-            {locked ?? "…"}
-            <small> USDC</small>
-          </span>
-        </p>
+        <div className="dial">
+          <Rosette of={`Agreement ${vault.agreementId}`} bands={4} strands={7} inner={56} />
+          <svg viewBox="-100 -100 200 200" aria-hidden="true">
+            {ATTACKS.map((a, i) => (
+              <circle key={a.id} r="97" pathLength={ATTACKS.length} strokeDasharray={`0.94 ${ATTACKS.length}`} strokeDashoffset={-i - 0.03} className={held(outcomes[a.id]) ? "is-held" : ""} />
+            ))}
+          </svg>
+          <p aria-live="polite">
+            <span className="mono money">{locked ?? "…"}</span>
+            <small>USDC locked</small>
+          </p>
+        </div>
         {offline && <p role="alert" className="alert">Stellar could not be reached for the live amount.</p>}
         <dl className="facts">
+          <div><dt>Agreement</dt><dd className="mono">#{vault.agreementId}</dd></div>
           <div><dt>Attempts refused</dt><dd className="mono">{refused} of {ATTACKS.length}</dd></div>
           <div><dt>Money moved in</dt><dd><TxLink hash={vault.fundTx} /></dd></div>
           <div><dt>Read from</dt><dd>Stellar, by your browser</dd></div>

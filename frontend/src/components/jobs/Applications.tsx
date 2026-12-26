@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import PersonMark from "@/components/print/PersonMark";
 import Money from "@/components/Money";
-import { initials } from "@/components/market/ListingCard";
 import { errorMessage } from "@/lib/http";
 import { jobs, type Job, type Proposal } from "@/lib/jobs";
 import { formatDuration } from "@/lib/time";
@@ -30,7 +30,7 @@ function Application({ proposal: p, open }: { proposal: Proposal; open: boolean 
     <li className="card">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <span className="flex min-w-0 items-center gap-3">
-          <span className="avatar" aria-hidden="true">{initials(p.freelancer.displayName)}</span>
+          <PersonMark name={p.freelancer.displayName} />
           <span className="min-w-0">
             <Link href={`/freelancers/${p.freelancer.id}`} className="font-bold underline">{p.freelancer.displayName}</Link>{" "}
             {p.status === "hired" && <span className="chip chip-ledger">Hired</span>}
