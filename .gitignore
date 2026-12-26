@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+target/
+.next/
+data/
+!frontend/src/data/
+*.log
+.DS_Store
+.vercel

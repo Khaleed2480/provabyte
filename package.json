@@ -1,0 +1,11 @@
+{
+  "name": "provabyte",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix backend/api ci && npm --prefix frontend ci",
+    "check": "npm run check:contracts && npm run check:api && npm run check:web",
+    "check:contracts": "cargo test --manifest-path backend/contracts/Cargo.toml",
+    "check:api": "npm --prefix backend/api run check",
+    "check:web": "npm --prefix frontend run check"
+  }
+}
