@@ -130,7 +130,7 @@ writeFileSync(
       escrow,
       escrowWasmHash: Buffer.from(hash(wasm)).toString("hex"),
       arbiterWindowSeconds: ARBITER_WINDOW,
-      usdc,
+      usdc: { ...usdc, treasury: treasury.publicKey() },
       transactions: { ...transactions, upload: upload.hash, deploy: deploy.hash },
     },
     null,

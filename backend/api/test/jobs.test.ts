@@ -2,17 +2,13 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { harness, signUp } from "./helpers.ts";
 
 let h: Awaited<ReturnType<typeof harness>>;
-let people: Awaited<ReturnType<typeof signUp>>[];
-beforeAll(async () => {
-  h = await harness();
-  people = [await signUp(h.app, "client"), await signUp(h.app, "freelancer"), await signUp(h.app, "freelancer")];
-});
+beforeAll(async () => void (h = await harness()));
 afterAll(() => h.app.close());
 
 const JOB = { title: "Logo for a bakery", category: "Design", description: "A simple mark.", budgetUsdc: 80, deliveryDays: 5 };
 const BID = { message: "I draw bakeries.", priceUsdc: 75, deliveryDays: 4 };
 async function scene() {
-  const [client, ann, ben] = people as [(typeof people)[0], (typeof people)[0], (typeof people)[0]];
+  const [client, ann, ben] = [await signUp(h.app, "client"), await signUp(h.app, "freelancer"), await signUp(h.app, "freelancer")];
   const { job } = (await client.call("POST", "/api/jobs", JOB)).body;
   const apply = async (who: typeof ann) => (await who.call("POST", `/api/jobs/${job.id}/proposals`, BID)).body.proposal;
   return { client, ann, ben, job, apply };

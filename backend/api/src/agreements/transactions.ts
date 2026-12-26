@@ -1,3 +1,4 @@
+import { credit } from "../bytes/ledger.ts";
 import type { Ctx } from "../context.ts";
 import { badRequest, conflict, upstream } from "../errors.ts";
 import { withLock } from "../mutex.ts";
@@ -15,6 +16,7 @@ export interface TxContext {
   deliverable?: string;
   addDevice?: { userId: string; credentialId: string; publicKey: string; backup: string | null; label: string };
   removeDevice?: { userId: string; credentialId: string };
+  buyBytes?: { userId: string; bytes: number };
 }
 
 export async function prepareTx(
@@ -102,6 +104,7 @@ export function settleTx(ctx: Ctx, hash: string, attempts: number) {
         const d = extra.removeDevice;
         await q.query("DELETE FROM passkeys WHERE credential_id = $1 AND user_id = $2", [d.credentialId, d.userId]);
       }
+      if (extra.buyBytes) await credit(q, extra.buyBytes.userId, extra.buyBytes.bytes, hash);
       const [terms] = await q.query("SELECT conversation_id FROM agreement_terms WHERE agreement_id = $1", [agreementId]);
       if (terms?.conversation_id && EVENT_TEXT[row.action]) {
         await q.query(

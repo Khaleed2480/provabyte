@@ -23,6 +23,8 @@ const schema = z.object({
   TESTNET_TREASURY_SECRET: z.string().refine(StrKey.isValidEd25519SecretSeed, "must be an S... secret"),
   ARBITER_EMAIL: optional,
   ARBITER_PASSWORD: optional,
+  // Example jobs, marked as such. Turn off once there is enough real work.
+  SAMPLE_JOBS: z.enum(["on", "off"]).default("on"),
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
   GOOGLE_CALLBACK_URL: optional,

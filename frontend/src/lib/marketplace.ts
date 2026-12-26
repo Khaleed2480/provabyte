@@ -1,6 +1,6 @@
 import { http } from "@/lib/http";
 
-export const CATEGORIES = ["Development", "Design", "Motion", "Writing", "Marketing", "AI & Data"];
+export const CATEGORIES = ["Development", "Design", "Motion", "Writing", "Marketing", "AI & Data", "Audio", "Translation", "Support", "Business"];
 
 export type ListingStatus = "active" | "paused";
 

@@ -51,5 +51,12 @@
       "remove": "ac31ecd65186179f989e6b52426645527fad8ed9a9996e5ca8b2da1a5d046972",
       "paidAfterRemoval": "9fab09d0e24d0c6c521c353e8c5894caad247b297180e7f9bb03137805763ec1"
     }
+  },
+  "bytes": {
+    "at": "2026-12-26T14:48:43.521Z",
+    "buyer": "CCMT2EJRROR2WQRCOYDF2JTMZ3LIKLIF5737QHZGZVYKHKDUZ3QZXRYW",
+    "bought": 20,
+    "paidUsdc": "3",
+    "tx": "7b3ada68c8a5163eac8da242f16232e1233e810585d9a06e3a9d26856b8eef0d"
   }
 }

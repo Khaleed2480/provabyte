@@ -176,6 +176,16 @@ export async function sendUsdc(from: string, to: string, amount: string) {
   return signAndSubmit(await api.prepareSend(to, amount), from, expected);
 }
 
+/** The receiver comes from this file and the price from the screen, so our API cannot change either. */
+export async function buyBytes(from: string, bytes: number, priceUsdc: string) {
+  const expected = {
+    contract: deployment.usdc.contract,
+    fn: "transfer",
+    args: [from, deployment.usdc.treasury, parseAmount(priceUsdc) ?? BigInt(-1)],
+  };
+  return signAndSubmit(await api.prepareBytes(bytes), from, expected);
+}
+
 export async function runAction(
   agreementId: number,
   action: ActionName,

@@ -23,6 +23,7 @@ export interface WalletInfo {
   };
   // Payments the contract is holding because an earlier transfer failed.
   owed: string;
+  bytes: number;
 }
 
 export function getGoogleLoginUrl(role: "client" | "freelancer"): string {

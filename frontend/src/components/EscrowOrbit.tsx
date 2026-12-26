@@ -96,7 +96,7 @@ export function EscrowOrbit() {
 
   return (
     <section className="overflow-hidden border-b border-white/10 bg-[#08090c] py-24 text-white">
-      <div className="mx-auto max-w-6xl px-5">
+      <div className="mx-auto max-w-page px-gutter">
         {/* Header */}
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-xl">

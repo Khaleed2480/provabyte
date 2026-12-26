@@ -11,7 +11,7 @@ export function HeroSection() {
         back={<Rosette of="Provabyte escrow" bands={6} strands={8} inner={16} />}
         front={<Rosette of="Provabyte clock" bands={5} strands={7} inner={22} />}
       />
-      <div className="hero relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pb-28 md:pt-20">
+      <div className="hero relative mx-auto max-w-page px-gutter pb-20 pt-12 md:pb-28 md:pt-20">
         <div>
           <h1>
             Escrow you cannot be <GhostOnce>ghosted</GhostOnce> on.

@@ -158,6 +158,13 @@ function Wallet({ user }: { user: UserProfile }) {
           )}
           {address && <WalletMoney key={address} address={address} />}
           <section className="card">
+            <h2 className="text-lg">Bytes</h2>
+            <p className="mt-1 text-muted">
+              You have <span className="mono font-semibold text-ink">{wallet?.bytes ?? 0}</span>. Applying and posting use them.
+            </p>
+            <Link href="/bytes" className="btn ghost">Get more Bytes</Link>
+          </section>
+          <section className="card">
             <h2 className="mb-2 text-lg">Account</h2>
             {atRisk(wallet?.passkey) && (
               <div className="notice">

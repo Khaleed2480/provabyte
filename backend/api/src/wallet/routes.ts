@@ -1,6 +1,7 @@
 import { Keypair, Networks, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { balanceOf } from "../bytes/ledger.ts";
 import { decryptSecret } from "../auth/secrets.ts";
 import { requireUser, sessionCredential } from "../auth/sessions.ts";
 import type { Ctx } from "../context.ts";
@@ -44,7 +45,7 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
   async function describe(wallet: Wallet, req: FastifyRequest) {
     const address = activeAddress(wallet);
     const current = await sessionCredential(ctx, req);
-    const [state, owed, [passkey]] = await Promise.all([
+    const [state, owed, [passkey], bytes] = await Promise.all([
       ctx.stellar.account(address),
       ctx.escrow.owed(address),
       ctx.db.query(
@@ -52,6 +53,7 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
          WHERE user_id = $1 ORDER BY (credential_id = $2) DESC NULLS LAST, created_at LIMIT 1`,
         [wallet.user_id, current],
       ),
+      balanceOf(ctx.db, wallet.user_id),
     ]);
     return {
       activeMode: wallet.active_mode,
@@ -68,6 +70,7 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
       usdcTrustlineReady: state.hasTrustline,
       balances: state.balances,
       owed: formatAmount(owed),
+      bytes,
     };
   }
 
@@ -151,7 +154,7 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
         [hash, wallet.public_key],
       );
       const tx = assertSignable(xdr, {
-        payment: known?.action === "send",
+        payment: known?.action === "send" || known?.action === "buy-bytes",
         publicKey: wallet.public_key,
         escrow: ctx.config.PROVABYTE_ESCROW_CONTRACT_ID,
         usdc: ctx.config.TESTNET_USDC_CONTRACT_ID,

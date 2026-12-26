@@ -21,7 +21,11 @@ const ITEMS = [
   },
   {
     q: "What if I lose my phone?",
-    a: "Phones and browsers usually back up passkeys to your Google or Apple account, so it returns on your next device. We cannot restore one ourselves, and there is no second key yet.",
+    a: "Phones and browsers usually back up passkeys to your Google or Apple account, so it returns on your next device. You can also add a second device on the wallet page, and remove a lost one from it. If you lose every device with no backup, we cannot restore the account.",
+  },
+  {
+    q: "What are Bytes?",
+    a: "Applying to a job costs 2 to 8 Bytes, and posting one costs 5, so spam is not free. You get 10 every month and can buy more with USDC. If the client goes silent or closes the job without hiring, applicants get theirs back.",
   },
   {
     q: "Is this real money?",

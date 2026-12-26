@@ -32,7 +32,7 @@ export function WorkspaceTabs() {
 
   return (
     <section className="border-b border-[#e4e4e7] bg-white py-20 md:py-24">
-      <div className="mx-auto max-w-6xl px-5">
+      <div className="mx-auto max-w-page px-gutter">
         <div className="max-w-2xl">
           <p className="m-0 font-mono text-xs uppercase tracking-widest text-zinc-500">
             Inside Provabyte

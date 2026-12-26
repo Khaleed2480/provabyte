@@ -67,7 +67,7 @@ const MONEY_RULES = [
 export function PlatformGuide() {
   return (
     <section className="border-b border-[#e4e4e7] bg-[#f7f7f5] py-20 md:py-24">
-      <div className="mx-auto max-w-6xl px-5 space-y-16">
+      <div className="mx-auto max-w-page px-gutter space-y-16">
         {/* Part A: The Complete 6-Step Journey */}
         <div>
           <div className="max-w-2xl">

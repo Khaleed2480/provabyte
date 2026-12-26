@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import JobCard, { applicants, JobList } from "@/components/jobs/JobCard";
+import JobCard, { JobList } from "@/components/jobs/JobCard";
 import { errorMessage } from "@/lib/http";
 import { jobs, type Job, type JobQuery, type MyJobs } from "@/lib/jobs";
 import { CATEGORIES } from "@/lib/marketplace";
 import { useSession } from "@/lib/session";
 
 const NO_FILTERS: JobQuery = { q: "", category: "All", sort: "newest" };
+
+// Examples are counted apart, so the number never claims more work than there is.
+function countOf(found: Job[]): string {
+  const examples = found.filter((j) => j.sample).length;
+  const real = found.length - examples;
+  const open = `${real} open job${real === 1 ? "" : "s"}`;
+  return examples === 0 ? open : `${open}, and ${examples} example${examples === 1 ? "" : "s"} from us to show how it works`;
+}
 
 function Mine({ mine }: { mine: MyJobs | null }) {
   if (!mine) return <JobList jobs={null} />;
@@ -31,7 +39,7 @@ function Mine({ mine }: { mine: MyJobs | null }) {
       {mine.applied.length > 0 && (
         <>
           <h2 className="section-title">Jobs you applied to</h2>
-          <ul className="index">
+          <ul className="index lg:grid-cols-2">
             {mine.applied.map(({ proposal, job }) => (
               <li key={proposal.id}>
                 <JobCard job={job} note={proposal.status === "hired" ? "You are hired" : `You asked for ${proposal.priceUsdc} USDC`} />
@@ -45,7 +53,7 @@ function Mine({ mine }: { mine: MyJobs | null }) {
 }
 
 export default function JobsPage() {
-  const { user } = useSession();
+  const { user, wallet } = useSession();
   const [showMine, setShowMine] = useState(false);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [found, setFound] = useState<Job[] | null>(null);
@@ -91,9 +99,12 @@ export default function JobsPage() {
       </div>
 
       {user && user.role !== "arbiter" && (
-        <div className="pick mb-5" role="group" aria-label="Which jobs">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="pick" role="group" aria-label="Which jobs">
           <button type="button" aria-pressed={!showMine} onClick={() => setShowMine(false)}>Open jobs</button>
           <button type="button" aria-pressed={showMine} onClick={() => setShowMine(true)}>My jobs</button>
+        </div>
+        {wallet && <Link href="/bytes" className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline"><span className="mono">{wallet.bytes}</span> Bytes left</Link>}
         </div>
       )}
 
@@ -140,7 +151,7 @@ export default function JobsPage() {
         ) : (
           <>
             <h2 className="sr-only">Open jobs</h2>
-            <p className="small" role="status">{found === null ? "Loading jobs…" : `${found.length} open job${found.length === 1 ? "" : "s"}, ${applicants(found.reduce((n, j) => n + j.proposalCount, 0)).toLowerCase()}`}</p>
+            <p className="small" role="status">{found === null ? "Loading jobs…" : countOf(found)}</p>
             <JobList jobs={found} />
           </>
         )}

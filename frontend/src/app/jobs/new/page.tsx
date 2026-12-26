@@ -8,12 +8,16 @@ import SignInGate from "@/components/SignInGate";
 import { errorMessage } from "@/lib/http";
 import { jobs } from "@/lib/jobs";
 import { CATEGORIES } from "@/lib/marketplace";
+import { refreshSession, useSession } from "@/lib/session";
 
 const EMPTY = { title: "", category: "", description: "", budget: "", days: "" };
+const POST_COST = 5;
 const NEXT = ["Freelancers apply with a price.", "You message them and hire one.", "They send an offer, and you lock the money.", "You approve the work, and it is paid."];
 
 function JobForm() {
   const router = useRouter();
+  const { wallet } = useSession();
+  const short = wallet !== null && wallet.bytes < POST_COST;
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +35,7 @@ function JobForm() {
         budgetUsdc: Number(form.budget),
         deliveryDays: Number(form.days),
       });
+      void refreshSession();
       router.push(`/jobs/${job.id}`);
     } catch (err) {
       setError(errorMessage(err, "The job was not posted."));
@@ -41,7 +46,7 @@ function JobForm() {
   return (
     <>
       <h1 className="page-title">Post a job</h1>
-      <p className="lede">Say what you need. Posting is free, and you pay nobody until you accept an offer.</p>
+      <p className="lede">Say what you need. You pay nobody until you accept an offer.</p>
       <div className="split">
         <form onSubmit={handleSubmit} className="card">
           <label className="m-0">
@@ -70,7 +75,17 @@ function JobForm() {
             </label>
           </div>
           {error && <p role="alert" className="alert">{error}</p>}
-          <button type="submit" disabled={busy} className="mt-5">{busy ? "Posting…" : "Post job"}</button>
+          <p className="small mt-5">
+            Posting takes {POST_COST} Bytes, which keeps fake jobs out. You get them back when you hire someone. With no hire in 14 days, the job closes and applicants get theirs back.
+          </p>
+          {short ? (
+            <div className="notice">
+              <p>You have {wallet.bytes} Bytes, and posting takes {POST_COST}.</p>
+              <Link href="/bytes" className="btn">Get more Bytes</Link>
+            </div>
+          ) : (
+            <button type="submit" disabled={busy}>{busy ? "Posting…" : `Post for ${POST_COST} Bytes`}</button>
+          )}
         </form>
         <aside className="split-aside">
           <h2 className="text-lg">What happens next</h2>

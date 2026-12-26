@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Money from "@/components/Money";
 import FuseTimer from "@/components/FuseTimer";
+import ReportedJobs from "@/components/jobs/ReportedJobs";
 import SignInGate from "@/components/SignInGate";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/http";
@@ -62,7 +63,10 @@ export default function ArbiterPage() {
     <SignInGate title="Arbiter desk">
       {(user) =>
         user.role === "arbiter" ? (
-          <Disputes />
+          <>
+            <Disputes />
+            <ReportedJobs />
+          </>
         ) : (
           <div className="empty">
             <h1 className="page-title">Arbiter desk</h1>

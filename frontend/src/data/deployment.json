@@ -7,7 +7,8 @@
   "usdc": {
     "contract": "CDSITRIXNMFSYHYMW4AGWNLDOZSB2QQI3UZFYV7U26BWGXSB5H26PNXP",
     "issuer": "GDY3RTJZMHLVLRF7YWBRYOITPJB7V6MF34JBTNA6SXMEPAAVEZX4GQT3",
-    "note": "Test asset issued by us, not Circle USDC"
+    "note": "Test asset issued by us, not Circle USDC",
+    "treasury": "GBSDRYYUOUTBGZNLJIICAL3LA27FC4BHNKXQNHFSKJNL6HF2PVB5YF7C"
   },
   "transactions": {
     "issue": "ac2cda9b7a24278e14c0e3e28d50822ee55b236ed6ffe201722a6a143567ad07",

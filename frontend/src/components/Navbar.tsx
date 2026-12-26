@@ -88,7 +88,7 @@ export function Navbar() {
 
   return (
     <header className="night on-dark sticky top-0 z-50 border-b border-night-line">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
+      <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-6 px-gutter">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 font-semibold no-underline">
           <BrandMark /> Provabyte
         </Link>

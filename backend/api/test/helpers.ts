@@ -71,15 +71,18 @@ export async function harness(options: { rateLimits?: boolean } = {}) {
 
 let n = 0;
 export async function signUp(app: FastifyInstance, role: "client" | "freelancer", email = `u${++n}@example.com`) {
+  // Limits count per address, so everyone gets their own.
+  const remoteAddress = `10.0.${n >> 8}.${n & 255}`;
   const res = await app.inject({
     method: "POST",
+    remoteAddress,
     url: "/api/auth/email",
     payload: { mode: "register", email, password: "correct horse", displayName: `${role} ${n}`, role },
   });
   if (res.statusCode !== 201) throw new Error(res.body);
   const cookie = `${res.cookies[0]!.name}=${res.cookies[0]!.value}`;
   const call = async (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object) => {
-    const r = await app.inject({ method, url, payload, headers: { cookie } });
+    const r = await app.inject({ method, url, payload, remoteAddress, headers: { cookie } });
     return { status: r.statusCode, body: r.json(), raw: r.body };
   };
   return { user: res.json().user, cookie, call, raw: res };

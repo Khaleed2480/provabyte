@@ -4,14 +4,14 @@ import BrandMark from "@/components/site/BrandMark";
 const GROUPS = [
   { title: "Marketplace", links: [["Find work", "/jobs"], ["Post a job", "/jobs/new"], ["Find talent", "/listings"], ["Offer a service", "/listings/new"]] },
   { title: "Escrow", links: [["How it works", "/escrow"], ["My agreements", "/agreements"], ["Try to steal it", "/steal"], ["On-chain proof", "/judge"]] },
-  { title: "Account", links: [["Wallet", "/wallet"], ["Messages", "/messages"], ["Sign in", "/auth?mode=login"], ["Arbiter desk", "/arbiter"]] },
+  { title: "Account", links: [["Wallet", "/wallet"], ["Bytes", "/bytes"], ["Messages", "/messages"], ["Sign in", "/auth?mode=login"], ["Arbiter desk", "/arbiter"]] },
 ];
 
 export default function Footer() {
   return (
     <footer className="night on-dark">
       <div className="weave" aria-hidden="true" />
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_2fr]">
+      <div className="mx-auto grid max-w-page gap-10 px-gutter py-12 md:grid-cols-[1.4fr_2fr]">
         <div>
           <p className="flex items-center gap-2.5 font-bold">
             <BrandMark /> Provabyte

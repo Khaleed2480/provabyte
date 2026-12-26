@@ -20,6 +20,7 @@ export const api = {
     http<PreparedTx>(`/api/agreements/${id}/actions/${action}/prepare`, "POST", { address, ...extra }),
   prepareWithdrawal: (address: string) => http<PreparedTx>("/api/withdrawals/prepare", "POST", { address }),
   prepareSend: (to: string, amount: string) => http<PreparedTx>("/api/wallet/send/prepare", "POST", { to, amount }),
+  prepareBytes: (bytes: number) => http<PreparedTx>("/api/bytes/buy/prepare", "POST", { bytes }),
   submitSignature: (id: string, signedAuth: string) => http<SubmitResult>("/api/transactions/submit", "POST", { id, signedAuth }),
   submitTransaction: (signedXdr: string) => http<SubmitResult>("/api/transactions/submit", "POST", { signedXdr }),
   getAgreement: (id: number) => http<Agreement>(`/api/agreements/${id}`),
