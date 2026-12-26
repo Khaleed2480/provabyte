@@ -4,6 +4,7 @@ import {
 } from "@stellar/stellar-sdk";
 import type { Config } from "../config.ts";
 import { ApiError, badRequest, conflict, upstream } from "../errors.ts";
+import { newDeviceRule } from "./passkey-wallet.ts";
 import { credentialsOf, isSmartWallet } from "./smart-auth.ts";
 import type { SponsorPool } from "./sponsor.ts";
 
@@ -52,8 +53,11 @@ export type EscrowCall =
   | { fn: "agree_split"; caller: string; id: number; index: number; toFreelancer: bigint }
   | { fn: "resolve"; id: number; index: number; toFreelancer: bigint }
   | { fn: "withdraw"; who: string }
-  // The only call that is not on the escrow: a plain payment on the test USDC contract.
-  | { fn: "transfer"; from: string; to: string; amount: bigint };
+  // Not on the escrow: a plain payment on the test USDC contract.
+  | { fn: "transfer"; from: string; to: string; amount: bigint }
+  // Not on the escrow either: a passkey wallet changing which devices control it.
+  | { fn: "add_context_rule"; wallet: string; credentialId: string; publicKey: string }
+  | { fn: "remove_context_rule"; wallet: string; ruleId: number };
 
 /** What a passkey wallet has to approve: one call, and the permission that covers it. */
 export interface PasskeyRequest {
@@ -162,6 +166,10 @@ function argsOf(call: EscrowCall): xdr.ScVal[] {
       return [addr(call.who)];
     case "transfer":
       return [addr(call.from), addr(call.to), i128(call.amount)];
+    case "add_context_rule":
+      return newDeviceRule(call.credentialId, call.publicKey);
+    case "remove_context_rule":
+      return [u32(call.ruleId)];
   }
 }
 
@@ -205,6 +213,7 @@ export function escrowClient(config: Config, server: rpc.Server, sponsor: Sponso
   const finished = new Map<number, ChainAgreement>();
 
   const usdc = new Contract(config.TESTNET_USDC_CONTRACT_ID);
+  const targetOf = (call: EscrowCall) => ("wallet" in call ? new Contract(call.wallet) : call.fn === "transfer" ? usdc : contract);
 
   const build = (source: Account, fn: string, args: xdr.ScVal[], target = contract) =>
     new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
@@ -243,7 +252,7 @@ export function escrowClient(config: Config, server: rpc.Server, sponsor: Sponso
         const account = await server.getAccount(source).catch(() => {
           throw badRequest("This wallet does not exist on testnet yet. Fund it with test XLM first.", "NoAccount");
         });
-        const tx = build(account, call.fn, argsOf(call), call.fn === "transfer" ? usdc : contract);
+        const tx = build(account, call.fn, argsOf(call), targetOf(call));
         const sim = await server.simulateTransaction(tx);
         if (rpc.Api.isSimulationError(sim)) throw explainFailure(sim.error);
         const ready = rpc.assembleTransaction(tx, sim).build();
@@ -253,7 +262,7 @@ export function escrowClient(config: Config, server: rpc.Server, sponsor: Sponso
     preparePasskey: (source, call) =>
       guard(async () => {
         // The reader is never charged: this transaction is only simulated.
-        const tx = build(new Account(reader, "0"), call.fn, argsOf(call), call.fn === "transfer" ? usdc : contract);
+        const tx = build(new Account(reader, "0"), call.fn, argsOf(call), targetOf(call));
         const sim = await server.simulateTransaction(tx);
         if (rpc.Api.isSimulationError(sim)) throw explainFailure(sim.error);
         const [auth, ...more] = sim.result?.auth ?? [];

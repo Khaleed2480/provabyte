@@ -10,6 +10,7 @@ import type { Ctx } from "./context.ts";
 import { ApiError, forbidden } from "./errors.ts";
 import { jobRoutes } from "./jobs/routes.ts";
 import { marketplaceRoutes } from "./marketplace/routes.ts";
+import { deviceRoutes } from "./wallet/devices.ts";
 import { walletRoutes } from "./wallet/routes.ts";
 
 export async function buildApp(ctx: Ctx, options: { logger?: boolean; rateLimits?: boolean } = {}) {
@@ -52,6 +53,7 @@ export async function buildApp(ctx: Ctx, options: { logger?: boolean; rateLimits
   app.get("/api/health", async () => ({ ok: true }));
   authRoutes(app, ctx);
   walletRoutes(app, ctx);
+  deviceRoutes(app, ctx);
   marketplaceRoutes(app, ctx);
   jobRoutes(app, ctx);
   agreementRoutes(app, ctx);

@@ -1,8 +1,8 @@
 import { Keypair, Networks, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { decryptSecret } from "../auth/secrets.ts";
-import { requireUser } from "../auth/sessions.ts";
+import { requireUser, sessionCredential } from "../auth/sessions.ts";
 import type { Ctx } from "../context.ts";
 import { badRequest, conflict, forbidden, tooMany } from "../errors.ts";
 import { withLock } from "../mutex.ts";
@@ -41,18 +41,28 @@ function hashOfTx(xdr: string): string | null {
 }
 
 export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
-  async function describe(wallet: Wallet) {
+  async function describe(wallet: Wallet, req: FastifyRequest) {
     const address = activeAddress(wallet);
+    const current = await sessionCredential(ctx, req);
     const [state, owed, [passkey]] = await Promise.all([
       ctx.stellar.account(address),
       ctx.escrow.owed(address),
-      ctx.db.query("SELECT credential_id, public_key, backup FROM passkeys WHERE user_id = $1", [wallet.user_id]),
+      ctx.db.query(
+        `SELECT credential_id, public_key, backup, rule_id, count(*) OVER ()::int AS devices FROM passkeys
+         WHERE user_id = $1 ORDER BY (credential_id = $2) DESC NULLS LAST, created_at LIMIT 1`,
+        [wallet.user_id, current],
+      ),
     ]);
     return {
       activeMode: wallet.active_mode,
       builtInMode: builtInMode(wallet),
       // Public halves only. The browser needs them to ask the device for a signature.
-      passkey: passkey ? { credentialId: passkey.credential_id, publicKey: passkey.public_key, backup: passkey.backup } : null,
+      passkey: passkey
+        ? {
+            credentialId: passkey.credential_id, publicKey: passkey.public_key, backup: passkey.backup,
+            ruleId: passkey.rule_id, devices: passkey.devices,
+          }
+        : null,
       managedPublicKey: wallet.public_key,
       varialPublicKey: wallet.varial_public_key,
       usdcTrustlineReady: state.hasTrustline,
@@ -61,9 +71,9 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
     };
   }
 
-  app.post("/api/wallet/provision", async (req) => describe(await ensureWallet(ctx, (await requireUser(ctx, req)).id)));
+  app.post("/api/wallet/provision", async (req) => describe(await ensureWallet(ctx, (await requireUser(ctx, req)).id), req));
 
-  app.get("/api/wallet/me", async (req) => describe(await ensureWallet(ctx, (await requireUser(ctx, req)).id)));
+  app.get("/api/wallet/me", async (req) => describe(await ensureWallet(ctx, (await requireUser(ctx, req)).id), req));
 
   app.post("/api/wallet/faucet", async (req) => {
     const user = await requireUser(ctx, req);
@@ -104,7 +114,7 @@ export function walletRoutes(app: FastifyInstance, ctx: Ctx) {
        WHERE user_id = $1 RETURNING *`,
       [user.id, mode, body.mode === "varial" ? body.varialPublicKey : null],
     );
-    return describe(wallet!);
+    return describe(wallet!, req);
   });
 
   app.post("/api/wallet/send/prepare", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {

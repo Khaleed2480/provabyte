@@ -25,17 +25,31 @@ export function passkeyWalletAddress(credentialId: string, deployer: string): st
   return StrKey.encodeContract(hash(preimage.toXdr()));
 }
 
-/** Deploys a wallet whose only signer is this passkey. Nobody else is added, and we keep no way in. */
-export function deployPasskeyWallet(credentialId: string, publicKey: string, deployer: string): xdr.Operation {
-  const signer = xdr.ScVal.scvVec([
+const signerOf = (credentialId: string, publicKey: string) =>
+  xdr.ScVal.scvVec([
     xdr.ScVal.scvSymbol("External"),
     new Address(PASSKEY_VERIFIER).toScVal(),
     nativeToScVal(Buffer.concat([bytesOf(publicKey), bytesOf(credentialId)])),
   ]);
+
+/**
+ * Arguments of add_context_rule. Each device gets a rule of its own, because two signers inside one
+ * rule would both have to approve every payment.
+ */
+export const newDeviceRule = (credentialId: string, publicKey: string): xdr.ScVal[] => [
+  xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]),
+  nativeToScVal("device"),
+  xdr.ScVal.scvVoid(),
+  xdr.ScVal.scvVec([signerOf(credentialId, publicKey)]),
+  xdr.ScVal.scvMap([]),
+];
+
+/** Deploys a wallet whose only signer is this passkey. Nobody else is added, and we keep no way in. */
+export function deployPasskeyWallet(credentialId: string, publicKey: string, deployer: string): xdr.Operation {
   return Operation.createCustomContract({
     address: new Address(deployer),
     wasmHash: Buffer.from(ACCOUNT_WASM, "hex"),
     salt: saltOf(credentialId),
-    constructorArgs: [xdr.ScVal.scvVec([signer]), xdr.ScVal.scvMap([])],
+    constructorArgs: [xdr.ScVal.scvVec([signerOf(credentialId, publicKey)]), xdr.ScVal.scvMap([])],
   });
 }

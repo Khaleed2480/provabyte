@@ -13,6 +13,8 @@ export interface TxContext {
   note?: string;
   link?: string | null;
   deliverable?: string;
+  addDevice?: { userId: string; credentialId: string; publicKey: string; backup: string | null; label: string };
+  removeDevice?: { userId: string; credentialId: string };
 }
 
 export async function prepareTx(
@@ -87,6 +89,18 @@ export function settleTx(ctx: Ctx, hash: string, attempts: number) {
            VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
           [agreementId, row.milestone_index, extra.deliverable, extra.note ?? "", extra.link ?? null],
         );
+      }
+      if (extra.addDevice) {
+        const d = extra.addDevice;
+        await q.query(
+          `INSERT INTO passkeys (credential_id, user_id, public_key, backup, label, rule_id)
+           VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
+          [d.credentialId, d.userId, d.publicKey, d.backup, d.label, (outcome.value as { id: number }).id],
+        );
+      }
+      if (extra.removeDevice) {
+        const d = extra.removeDevice;
+        await q.query("DELETE FROM passkeys WHERE credential_id = $1 AND user_id = $2", [d.credentialId, d.userId]);
       }
       const [terms] = await q.query("SELECT conversation_id FROM agreement_terms WHERE agreement_id = $1", [agreementId]);
       if (terms?.conversation_id && EVENT_TEXT[row.action]) {

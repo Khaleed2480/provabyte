@@ -12,6 +12,7 @@
     "setup:testnet": "tsx --env-file-if-exists=.env scripts/setup-testnet.ts",
     "e2e": "tsx --env-file-if-exists=.env scripts/e2e-testnet.ts",
     "e2e:passkey": "tsx --env-file-if-exists=.env scripts/passkey-testnet.ts",
+    "e2e:devices": "tsx --env-file-if-exists=.env scripts/devices-testnet.ts",
     "vault": "tsx --env-file-if-exists=.env scripts/vault-testnet.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

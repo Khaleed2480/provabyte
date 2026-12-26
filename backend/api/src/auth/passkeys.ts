@@ -16,11 +16,14 @@ const limited = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 const text = z.string().max(4000);
 const extras = z.record(z.string(), z.unknown()).default({});
 const base = { id: z.string().min(16).max(1400), rawId: text, type: z.literal("public-key"), clientExtensionResults: extras };
+export const deviceLabel = z.string().trim().min(1, "Give this device a name.").max(40);
+export const registerResponse = z.object({ ...base, response: z.object({ clientDataJSON: text, attestationObject: text }) });
 const registerBody = z.object({
   nonce: z.string().max(100),
+  device: deviceLabel.default("First device"),
   displayName: z.string().trim().min(1, "Enter your name.").max(60),
   role: z.enum(["client", "freelancer"]),
-  response: z.object({ ...base, response: z.object({ clientDataJSON: text, attestationObject: text }) }),
+  response: registerResponse,
 });
 const loginBody = z.object({
   nonce: z.string().max(100),
@@ -54,18 +57,38 @@ function toCose(point: string) {
 const backupOf = (info: { credentialDeviceType: string; credentialBackedUp: boolean }) =>
   info.credentialBackedUp ? "synced" : info.credentialDeviceType === "multiDevice" ? "not_synced" : "device_only";
 
-export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
+function siteOf(ctx: Ctx) {
   const origin = new URL(ctx.config.FRONTEND_URL);
-  const expected = { expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: true };
+  return { expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: true };
+}
 
-  async function useNonce(nonce: string, kind: Kind) {
-    const [row] = await ctx.db.query(
-      "DELETE FROM passkey_nonces WHERE nonce = $1 AND kind = $2 RETURNING expires_at > now() AS fresh",
-      [nonce, kind],
-    );
-    if (!row?.fresh) throw badRequest("That took too long. Try again.", "PasskeyExpired");
-    return challengeFor(nonce);
-  }
+async function useNonce(ctx: Ctx, nonce: string, kind: Kind) {
+  const [row] = await ctx.db.query(
+    "DELETE FROM passkey_nonces WHERE nonce = $1 AND kind = $2 RETURNING expires_at > now() AS fresh",
+    [nonce, kind],
+  );
+  if (!row?.fresh) throw badRequest("That took too long. Try again.", "PasskeyExpired");
+  return challengeFor(nonce);
+}
+
+/** Checks a passkey a device just made, for a new account or for one more device on an old account. */
+export async function verifyNewPasskey(ctx: Ctx, nonce: string, response: z.infer<typeof registerResponse>) {
+  const expectedChallenge = await useNonce(ctx, nonce, "register");
+  const result = await verifyRegistrationResponse({
+    ...siteOf(ctx), expectedChallenge, response: response as any, supportedAlgorithmIDs: [-7],
+  }).catch(() => null);
+  if (!result?.verified) throw badRequest("The passkey could not be checked. Try again.", "PasskeyRefused");
+  const { credential } = result.registrationInfo;
+  return {
+    credentialId: credential.id,
+    publicKey: toPoint(credential.publicKey),
+    counter: credential.counter,
+    backup: backupOf(result.registrationInfo),
+  };
+}
+
+export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
+  const expected = siteOf(ctx);
 
   app.post("/api/auth/passkey/options", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
     const { kind } = z.object({ kind: z.enum(["register", "login"]) }).parse(req.body);
@@ -75,19 +98,13 @@ export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
       "INSERT INTO passkey_nonces (nonce, kind, expires_at) VALUES ($1, $2, now() + interval '5 minutes')",
       [nonce, kind],
     );
-    return { nonce, rpId: origin.hostname, rpName: RP_NAME };
+    return { nonce, rpId: expected.expectedRPID, rpName: RP_NAME };
   });
 
   app.post("/api/auth/passkey/register", limited, async (req, reply) => {
     const b = registerBody.parse(req.body);
-    const expectedChallenge = await useNonce(b.nonce, "register");
-    const result = await verifyRegistrationResponse({
-      ...expected, expectedChallenge, response: b.response as any, supportedAlgorithmIDs: [-7],
-    }).catch(() => null);
-    if (!result?.verified) throw badRequest("The passkey could not be checked. Try again.", "PasskeyRefused");
-    const { credential } = result.registrationInfo;
-    const publicKey = toPoint(credential.publicKey);
-    const address = ctx.stellar.passkeyAddress(credential.id);
+    const key = await verifyNewPasskey(ctx, b.nonce, b.response);
+    const address = ctx.stellar.passkeyAddress(key.credentialId);
 
     const id = randomUUID();
     const user = await ctx.db.tx(async (q) => {
@@ -96,9 +113,9 @@ export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
         [id, b.displayName, b.role],
       );
       const added = await q.query(
-        `INSERT INTO passkeys (credential_id, user_id, public_key, counter, backup) VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO passkeys (credential_id, user_id, public_key, counter, backup, label) VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (credential_id) DO NOTHING RETURNING credential_id`,
-        [credential.id, id, publicKey, credential.counter, backupOf(result.registrationInfo)],
+        [key.credentialId, id, key.publicKey, key.counter, key.backup, b.device],
       );
       if (added.length === 0) throw badRequest("This passkey already has an account. Sign in instead.", "PasskeyTaken");
       await q.query("INSERT INTO wallets (user_id, public_key, active_mode) VALUES ($1, $2, 'passkey')", [id, address]);
@@ -106,13 +123,13 @@ export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
     });
     // A slow testnet must not lose the signup: /api/wallet/me finishes the setup later.
     await ensureWallet(ctx, id).catch((e) => req.log.warn({ code: e.code }, "wallet setup will be retried"));
-    await startSession(ctx, reply, id);
+    await startSession(ctx, reply, id, key.credentialId);
     return reply.status(201).send({ user: toUser(user) });
   });
 
   app.post("/api/auth/passkey/login", limited, async (req, reply) => {
     const b = loginBody.parse(req.body);
-    const expectedChallenge = await useNonce(b.nonce, "login");
+    const expectedChallenge = await useNonce(ctx, b.nonce, "login");
     const unknown = new ApiError(401, "BadCredentials", "This passkey has no Provabyte account yet. Create one first.");
     const [row] = await ctx.db.query(
       "SELECT p.credential_id, p.public_key, p.counter, u.* FROM passkeys p JOIN users u ON u.id = p.user_id WHERE p.credential_id = $1",
@@ -129,7 +146,7 @@ export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
     await ctx.db.query("UPDATE passkeys SET counter = $2, backup = $3 WHERE credential_id = $1", [
       row.credential_id, result.authenticationInfo.newCounter, backupOf(result.authenticationInfo),
     ]);
-    await startSession(ctx, reply, row.id);
+    await startSession(ctx, reply, row.id, row.credential_id);
     return { user: toUser(row) };
   });
 }

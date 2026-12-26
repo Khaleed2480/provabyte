@@ -19,7 +19,7 @@ export const activeAddress = (w: Wallet) =>
 export const builtInMode = (w: Wallet) => (w.encrypted_secret === null ? ("passkey" as const) : ("managed" as const));
 
 async function deployForPasskey(ctx: Ctx, wallet: Wallet): Promise<Wallet> {
-  const [key] = await ctx.db.query("SELECT credential_id, public_key FROM passkeys WHERE user_id = $1", [wallet.user_id]);
+  const [key] = await ctx.db.query("SELECT credential_id, public_key FROM passkeys WHERE user_id = $1 ORDER BY created_at LIMIT 1", [wallet.user_id]);
   if (!key) throw new Error("passkey wallet without a passkey");
   if (!(await ctx.stellar.account(wallet.public_key)).exists) {
     await ctx.stellar.deployPasskeyWallet(key.credential_id, key.public_key);

@@ -22,12 +22,12 @@ const cookieOptions = (ctx: Ctx) => {
   return { httpOnly: true, path: "/", secure, sameSite: secure ? ("none" as const) : ("lax" as const) };
 };
 
-export async function startSession(ctx: Ctx, reply: FastifyReply, userId: string) {
+export async function startSession(ctx: Ctx, reply: FastifyReply, userId: string, credentialId: string | null = null) {
   const token = newToken();
   await ctx.db.query("DELETE FROM sessions WHERE expires_at < now()");
   await ctx.db.query(
-    `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '${DAYS} days')`,
-    [sha256(token), userId],
+    `INSERT INTO sessions (token_hash, user_id, credential_id, expires_at) VALUES ($1, $2, $3, now() + interval '${DAYS} days')`,
+    [sha256(token), userId, credentialId],
   );
   reply.setCookie(COOKIE, token, { ...cookieOptions(ctx), maxAge: DAYS * 86_400 });
 }
@@ -47,6 +47,14 @@ export async function currentUser(ctx: Ctx, req: FastifyRequest): Promise<User |
     [sha256(token)],
   );
   return row ? toUser(row) : null;
+}
+
+/** The passkey this browser signed in with, or null for email accounts. */
+export async function sessionCredential(ctx: Ctx, req: FastifyRequest): Promise<string | null> {
+  const token = req.cookies[COOKIE];
+  if (!token) return null;
+  const [row] = await ctx.db.query("SELECT credential_id FROM sessions WHERE token_hash = $1 AND expires_at > now()", [sha256(token)]);
+  return row?.credential_id ?? null;
 }
 
 export async function requireUser(ctx: Ctx, req: FastifyRequest): Promise<User> {
