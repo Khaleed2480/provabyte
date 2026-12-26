@@ -71,5 +71,6 @@ export type ActionExtra = {
   toFreelancer?: string;
 };
 
-export type PreparedTx = { xdr: string };
+// A normal wallet signs a whole transaction. A passkey wallet signs only its own permission.
+export type PreparedTx = { xdr: string } | { id: string; auth: string; latestLedger: number };
 export type SubmitResult = { txHash: string; agreementId?: number };

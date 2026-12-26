@@ -50,6 +50,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [clocks, setClocks] = useState(0);
+  const [waiting, setWaiting] = useState(0);
   const { ready, user, wallet } = useSession();
 
   usePolling(
@@ -57,6 +58,7 @@ export function Navbar() {
       const n = await chat.notifications();
       setUnread(n.unreadMessages);
       setClocks(n.clocks.length);
+      setWaiting(n.waitingProposals);
     },
     15_000,
     user !== null,
@@ -70,12 +72,18 @@ export function Navbar() {
   }, [open]);
 
   const items: Item[] = [
+    { label: "Find work", href: "/jobs", count: user ? waiting : 0, countLabel: "applications to read" },
     { label: "Find talent", href: "/listings" },
-    { label: "Messages", href: "/messages", count: user ? unread : 0, countLabel: "unread" },
-    { label: "Agreements", href: "/agreements", count: user ? clocks : 0, countLabel: "clocks ending soon" },
+    ...(user
+      ? [
+          { label: "Messages", href: "/messages", count: unread, countLabel: "unread" },
+          { label: "Agreements", href: "/agreements", count: clocks, countLabel: "clocks ending soon" },
+        ]
+      : []),
     ...(user?.role === "arbiter" ? [{ label: "Disputes", href: "/arbiter" }] : []),
     { label: "How it works", href: "/escrow" },
-    { label: "On-chain proof", href: "/judge" },
+    { label: "Try to steal it", href: "/steal" },
+    ...(user ? [] : [{ label: "On-chain proof", href: "/judge" }]),
   ];
 
   return (
@@ -128,7 +136,7 @@ export function Navbar() {
       >
         <Suspense>
           <ActiveLinks items={items} tall onPick={() => setOpen(false)} />
-          {!user && <ActiveLinks items={[{ label: "Sign in", href: "/auth" }]} tall onPick={() => setOpen(false)} />}
+          {!user && <ActiveLinks items={[{ label: "Sign in", href: "/auth?mode=login" }]} tall onPick={() => setOpen(false)} />}
         </Suspense>
       </nav>
     </header>

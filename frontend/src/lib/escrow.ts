@@ -1,6 +1,9 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { TOKEN_DECIMALS } from "@/config";
+import deployment from "@/data/deployment.json";
 import { api } from "@/lib/api";
+import { approveWithPasskey, type ExpectedCall } from "@/lib/passkey";
+import { currentWallet } from "@/lib/session";
 import { signXdr } from "@/lib/wallet";
 import type { ActionExtra, ActionName, CreateAgreementBody, MilestoneBody, PreparedTx, SubmitResult } from "@/types";
 
@@ -96,6 +99,9 @@ export function buildMilestones(forms: MilestoneForm[]): MilestonesResult {
   return { milestones, errors };
 }
 
+// G is a classic account. C is a passkey wallet, which is a contract.
+export const isAddress = (v: string) => StrKey.isValidEd25519PublicKey(v) || StrKey.isValidContract(v);
+
 export type BuildResult = { ok: true; body: CreateAgreementBody } | { ok: false; errors: string[] };
 
 export function buildCreateAgreementBody(form: AgreementForm): BuildResult {
@@ -106,8 +112,8 @@ export function buildCreateAgreementBody(form: AgreementForm): BuildResult {
 
   const people = { Freelancer: freelancer, Client: client, Arbiter: arbiter };
   const partyErrors = Object.entries(people)
-    .filter(([, value]) => !StrKey.isValidEd25519PublicKey(value))
-    .map(([label]) => `${label} address is not a valid Stellar address (starts with G).`);
+    .filter(([, value]) => !isAddress(value))
+    .map(([label]) => `${label} address is not a valid Stellar address (starts with G or C).`);
   if (new Set(Object.values(people)).size !== 3) {
     partyErrors.push("Freelancer, client and arbiter must be three different addresses.");
   }
@@ -116,8 +122,33 @@ export function buildCreateAgreementBody(form: AgreementForm): BuildResult {
   return all.length > 0 ? { ok: false, errors: all } : { ok: true, body: { freelancer, client, arbiter, milestones } };
 }
 
+const onEscrow = (fn: string, ...args: ExpectedCall["args"]): ExpectedCall => ({ contract: deployment.escrow, fn, args });
+
+// The same call the contract will see, worked out here from the button that was pressed.
+function actionCall(id: number, action: ActionName, me: string, extra: ActionExtra): ExpectedCall {
+  const index = extra.milestoneIndex;
+  const share = extra.toFreelancer === undefined ? undefined : (parseAmount(extra.toFreelancer) ?? undefined);
+  switch (action) {
+    case "fund": return onEscrow("fund", id);
+    case "cancel": return onEscrow("cancel", me, id);
+    case "submit": return onEscrow("submit", id, index);
+    case "approve": return onEscrow("approve", id, index);
+    case "refund": return onEscrow("refund", id, index);
+    case "claim-silence": return onEscrow("claim_on_silence", id, index);
+    case "dispute": return onEscrow("dispute", me, id, index);
+    case "expire-dispute": return onEscrow("expire_dispute", me, id, index);
+    case "agree-split": return onEscrow("agree_split", me, id, index, share);
+    case "resolve": return onEscrow("resolve", id, index, share);
+  }
+}
+
 // The API builds the transaction, the active wallet signs it, and the API sends it.
-async function signAndSubmit(prepared: PreparedTx, address: string): Promise<SubmitResult> {
+async function signAndSubmit(prepared: PreparedTx, address: string, expected: ExpectedCall): Promise<SubmitResult> {
+  if ("auth" in prepared) {
+    const passkey = currentWallet()?.passkey;
+    if (!passkey) throw new Error("Sign in with your passkey first.");
+    return api.submitSignature(prepared.id, await approveWithPasskey(prepared, { address, passkey }, expected));
+  }
   const signedXdr = await signXdr(prepared.xdr, address);
   return api.submitTransaction(signedXdr);
 }
@@ -127,17 +158,22 @@ export async function createAgreement(
   address: string,
 ): Promise<{ agreementId: number; txHash: string }> {
   const prepared = await api.prepareCreateAgreement(body);
-  const result = await signAndSubmit(prepared, address);
+  const result = await signAndSubmit(prepared, address, onEscrow("create", address));
   if (result.agreementId === undefined) throw new Error("The API did not return an agreement ID.");
   return { agreementId: result.agreementId, txHash: result.txHash };
 }
 
 export async function sendOffer(conversationId: string, milestones: MilestoneBody[], address: string) {
-  return signAndSubmit(await api.prepareOffer(conversationId, milestones), address);
+  return signAndSubmit(await api.prepareOffer(conversationId, milestones), address, onEscrow("create", address));
 }
 
 export async function withdraw(address: string) {
-  return signAndSubmit(await api.prepareWithdrawal(address), address);
+  return signAndSubmit(await api.prepareWithdrawal(address), address, onEscrow("withdraw", address));
+}
+
+export async function sendUsdc(from: string, to: string, amount: string) {
+  const expected = { contract: deployment.usdc.contract, fn: "transfer", args: [from, to, parseAmount(amount) ?? undefined] };
+  return signAndSubmit(await api.prepareSend(to, amount), from, expected);
 }
 
 export async function runAction(
@@ -145,9 +181,10 @@ export async function runAction(
   action: ActionName,
   address: string,
   extra: ActionExtra = {},
+  total?: string, // The amount shown on screen, checked again before a passkey approves it.
 ): Promise<SubmitResult> {
   const prepared = await api.prepareAction(agreementId, action, address, extra);
-  return signAndSubmit(prepared, address);
+  return signAndSubmit(prepared, address, { ...actionCall(agreementId, action, address, extra), deposit: parseAmount(total ?? "") ?? undefined });
 }
 
 // SHA-256 fingerprint of a delivered file, as hex.

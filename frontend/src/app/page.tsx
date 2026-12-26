@@ -3,10 +3,11 @@ import { HeroSection } from "@/components/HeroSection";
 import { MarketplacePreview } from "@/components/MarketplacePreview";
 import SilenceExplorer from "@/components/SilenceExplorer";
 import evidence from "@/data/evidence.json";
+import vault from "@/data/vault.json";
 
 const STEPS = [
-  ["Agree in chat", "The freelancer sends an offer with milestones, amounts, deadlines and review windows."],
-  ["Lock the money", "The client accepts once. The full amount moves into the contract, out of reach of both sides."],
+  ["Post and hire", "The client posts a job. Freelancers apply with a price, and one is hired."],
+  ["Lock the money", "The freelancer sends an offer and the client accepts once. The full amount moves into the contract, out of reach of both sides."],
   ["Deliver", "Each delivery starts a review clock that both sides can see."],
   ["Settle", "Approval pays at once. If nobody answers, the clock settles it instead."],
 ];
@@ -46,14 +47,17 @@ export default function HomePage() {
       <section className="night on-dark border-b border-night-line">
         <div className="shell shell-band grid items-end gap-8 md:grid-cols-[1.6fr_1fr]">
           <div>
-            <h2 className="page-title">Do not take our word for it.</h2>
+            <h2 className="page-title">Try to steal it.</h2>
             <p className="lede mb-0">
-              We ran one agreement through its endings on Stellar testnet. All {transactions} transactions are public, and your
-              browser can read the contract without us.
+              {vault.amount} test USDC is locked in our live contract. Attack it from your browser, with no wallet. Or read
+              the {transactions} public transactions of an agreement that ran through its endings.
             </p>
           </div>
           <div className="actions md:justify-end">
-            <Link href="/judge" className="btn">
+            <Link href="/steal" className="btn">
+              Try to steal it
+            </Link>
+            <Link href="/judge" className="btn ghost">
               See the proof
             </Link>
           </div>

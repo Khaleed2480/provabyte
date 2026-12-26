@@ -24,6 +24,14 @@ const STEPS: [key: string, who: string, what: string][] = [
   ["expire-dispute", "Client", "Milestone 6: the arbiter window ran out, so it is split evenly."],
 ];
 
+const PASSKEY_STEPS = [
+  ["create", "Freelancer", "Sends the offer from a passkey wallet."],
+  ["fund", "Client", "Locks the money with one passkey approval."],
+  ["submit", "Freelancer", "Delivers the work."],
+  ["approve", "Client", "Approves, and the freelancer is paid."],
+  ["send", "Freelancer", "Sends 5 USDC out of the wallet."],
+] as const;
+
 export default function JudgePage() {
   const runs = (evidence.runs as unknown as Run[]).filter((r) => r.escrow === deployment.escrow);
   const id = runs.findLast((r) => r.steps.create)?.agreementId;
@@ -55,6 +63,23 @@ export default function JudgePage() {
               </li>
             ))}
           </ol>
+
+          <h2 className="section-title">With passkeys, and no seed phrase</h2>
+          <p className="text-muted">
+            Agreement #{evidence.passkey.agreementId}, between two passkey wallets. A script stood in for the fingerprint reader.
+          </p>
+          <ol className="ledger">
+            {PASSKEY_STEPS.map(([key, who, what]) => (
+              <li key={key}>
+                <span>
+                  <b>{who}</b>
+                  <br />
+                  {what}
+                </span>
+                <TxLink hash={evidence.passkey.steps[key]} />
+              </li>
+            ))}
+          </ol>
         </div>
 
         <aside>
@@ -73,9 +98,13 @@ export default function JudgePage() {
             <h2 className="mb-3 text-lg">What is not claimed</h2>
             <p>The USDC is a test coin we issue. It is not Circle USDC and has no value.</p>
             <p>The contract is unaudited. It has no admin, no pause and no upgrade path.</p>
-            <p>Built-in wallet keys are held by our server, encrypted, for testnet only.</p>
+            <p>Email accounts use a wallet key held by our server, encrypted, for testnet only. Passkey accounts do not.</p>
+            <p>Passkey wallets use OpenZeppelin contracts, but our use of them is unaudited.</p>
             <p>A contract cannot judge quality. Disputes need a person, or an even split if that person goes silent.</p>
           </section>
+          <Link href="/steal" className="btn ghost mb-3 w-full">
+            Try to steal an escrow
+          </Link>
           <Link href="/auth" className="btn w-full">
             Try the full flow yourself
           </Link>

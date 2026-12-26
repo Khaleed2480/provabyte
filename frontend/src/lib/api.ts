@@ -19,6 +19,8 @@ export const api = {
   prepareAction: (id: number, action: ActionName, address: string, extra: ActionExtra = {}) =>
     http<PreparedTx>(`/api/agreements/${id}/actions/${action}/prepare`, "POST", { address, ...extra }),
   prepareWithdrawal: (address: string) => http<PreparedTx>("/api/withdrawals/prepare", "POST", { address }),
+  prepareSend: (to: string, amount: string) => http<PreparedTx>("/api/wallet/send/prepare", "POST", { to, amount }),
+  submitSignature: (id: string, signedAuth: string) => http<SubmitResult>("/api/transactions/submit", "POST", { id, signedAuth }),
   submitTransaction: (signedXdr: string) => http<SubmitResult>("/api/transactions/submit", "POST", { signedXdr }),
   getAgreement: (id: number) => http<Agreement>(`/api/agreements/${id}`),
   listAgreements: (address: string) => http<Agreement[]>(`/api/agreements?address=${encodeURIComponent(address)}`),

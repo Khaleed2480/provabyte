@@ -2,9 +2,9 @@ import Link from "next/link";
 import BrandMark from "@/components/site/BrandMark";
 
 const GROUPS = [
-  { title: "Marketplace", links: [["Find talent", "/listings"], ["Offer a service", "/listings/new"], ["Messages", "/messages"]] },
-  { title: "Escrow", links: [["How it works", "/escrow"], ["My agreements", "/agreements"], ["On-chain proof", "/judge"]] },
-  { title: "Account", links: [["Wallet", "/wallet"], ["Sign in", "/auth?mode=login"], ["Arbiter desk", "/arbiter"]] },
+  { title: "Marketplace", links: [["Find work", "/jobs"], ["Post a job", "/jobs/new"], ["Find talent", "/listings"], ["Offer a service", "/listings/new"]] },
+  { title: "Escrow", links: [["How it works", "/escrow"], ["My agreements", "/agreements"], ["Try to steal it", "/steal"], ["On-chain proof", "/judge"]] },
+  { title: "Account", links: [["Wallet", "/wallet"], ["Messages", "/messages"], ["Sign in", "/auth?mode=login"], ["Arbiter desk", "/arbiter"]] },
 ];
 
 export default function Footer() {

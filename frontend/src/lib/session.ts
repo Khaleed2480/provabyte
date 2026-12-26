@@ -19,6 +19,8 @@ export function setSessionWallet(wallet: WalletInfo) {
   update({ wallet });
 }
 
+export const currentWallet = () => state.wallet;
+
 export const clearSession = () => update({ user: null, wallet: null, ready: true, error: null });
 
 // One shared load for the whole page, however many components ask.

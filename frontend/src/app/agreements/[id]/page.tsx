@@ -49,7 +49,7 @@ function AgreementView() {
     setBusy(true);
     setError(null);
     try {
-      const result = await runAction(agreementId, action, wallet, extra);
+      const result = await runAction(agreementId, action, wallet, extra, agreement?.total);
       setLastTx(result.txHash);
       void refreshSession();
       await load();

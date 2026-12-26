@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import ErrorList from "@/components/agreement/ErrorList";
 import Money from "@/components/Money";
 import MilestoneFields from "@/components/agreement/MilestoneFields";
-import { buildMilestones, formatAmount, newMilestone, sendOffer, sumAmounts, type MilestoneForm } from "@/lib/escrow";
+import { buildMilestones, formatAmount, sendOffer, sumAmounts, type MilestoneForm } from "@/lib/escrow";
 import { errorMessage } from "@/lib/http";
 
-type Props = { conversationId: string; address: string; onSent: () => void; onCancel: () => void };
+type Props = { conversationId: string; start: MilestoneForm; address: string; onSent: () => void; onCancel: () => void };
 
-export default function OfferForm({ conversationId, address, onSent, onCancel }: Props) {
-  const [forms, setForms] = useState<MilestoneForm[]>([newMilestone()]);
+export default function OfferForm({ conversationId, start, address, onSent, onCancel }: Props) {
+  const [forms, setForms] = useState<MilestoneForm[]>([start]);
   const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

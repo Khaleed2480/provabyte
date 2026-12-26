@@ -7,7 +7,7 @@ import {
 import { NETWORK_PASSPHRASE } from "@/config";
 import { http } from "@/lib/http";
 
-export type WalletMode = "managed" | "varial";
+export type WalletMode = "managed" | "varial" | "passkey";
 
 const WALLET_MODE_KEY = "provabyte_wallet_mode";
 

@@ -27,7 +27,7 @@ export default function Inbox({ openId }: { openId: string | null }) {
       {!threads && !error && <div className="skeleton" role="status" aria-label="Loading" />}
       {threads?.length === 0 && (
         <p className="empty">
-          No conversations yet. <Link href="/listings">Find a freelancer</Link> and start one from their service.
+          No conversations yet. <Link href="/listings">Find a freelancer</Link> or <Link href="/jobs">find a job</Link> to start one.
         </p>
       )}
       {threads?.map((t) => (

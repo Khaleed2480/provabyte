@@ -1,16 +1,19 @@
 import { API_BASE } from "@/config";
 import { ApiRequestError, http } from "@/lib/http";
+import type { PasskeyInfo } from "@/lib/passkey";
 import type { WalletMode } from "@/lib/wallet";
 
 export interface UserProfile {
   id: string;
-  email: string;
+  email: string | null;
   displayName: string;
   role: "client" | "freelancer" | "arbiter";
 }
 
 export interface WalletInfo {
   activeMode: WalletMode;
+  builtInMode: "managed" | "passkey";
+  passkey: PasskeyInfo | null;
   managedPublicKey: string;
   varialPublicKey: string | null;
   usdcTrustlineReady: boolean;

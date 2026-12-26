@@ -8,12 +8,21 @@ import OfferCard from "@/components/chat/OfferCard";
 import OfferForm from "@/components/chat/OfferForm";
 import type { UserProfile } from "@/lib/auth";
 import { chat, type Conversation, type Message } from "@/lib/chat";
+import { newMilestone, type MilestoneForm } from "@/lib/escrow";
 import { errorMessage } from "@/lib/http";
 import { usePolling } from "@/lib/usePolling";
 import { useWalletState } from "@/lib/useWallet";
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// After a hire, the offer opens with the job and price both sides already agreed.
+function firstMilestone({ job, hired }: Conversation): MilestoneForm {
+  if (!job || !hired) return newMilestone();
+  const due = new Date(Date.now() + hired.deliveryDays * 86_400_000);
+  const local = new Date(due.getTime() - due.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return { ...newMilestone(), title: job.title.slice(0, 100), amount: String(hired.priceUsdc), deadline: local };
+}
 
 type RowProps = { message: Message; mine: boolean; author: string; address: string | null; onChanged: () => void };
 
@@ -107,6 +116,10 @@ export default function Thread({ id, user }: { id: string; user: UserProfile }) 
       ? `${client.displayName} and ${freelancer.displayName}`
       : myRole === "client" ? freelancer.displayName : client.displayName;
 
+  const hiredAt = messages.findLast((m) => m.event === "hired")?.seq;
+  const awaitingOffer =
+    conversation.hired !== null && myRole !== "arbiter" && hiredAt !== undefined && !messages.some((m) => m.event === "create" && m.seq > hiredAt);
+
   return (
     <>
       <Link href={myRole === "arbiter" ? "/arbiter" : "/messages"} className={`back ${myRole === "arbiter" ? "" : "lg:hidden"}`}>
@@ -115,7 +128,13 @@ export default function Thread({ id, user }: { id: string; user: UserProfile }) 
       <h1 className="page-title text-2xl">{title}</h1>
       {conversation.listing && (
         <p className="meta">
-          About <Link href={`/listings/${conversation.listing.id}`}>{conversation.listing.title}</Link>
+          <span>About <Link href={`/listings/${conversation.listing.id}`}>{conversation.listing.title}</Link></span>
+        </p>
+      )}
+
+      {conversation.job && (
+        <p className="meta">
+          <span>About <Link href={`/jobs/${conversation.job.id}`}>{conversation.job.title}</Link></span>
         </p>
       )}
 
@@ -134,8 +153,16 @@ export default function Thread({ id, user }: { id: string; user: UserProfile }) 
       </ol>
 
       {error && <p role="alert" className="alert">{error}</p>}
+      {awaitingOffer && !offering && (
+        <p className="notice">
+          {myRole === "freelancer"
+            ? "You are hired. Create an offer next, and start work once the money is locked."
+            : `You hired ${title}. Their offer will appear here for you to accept and fund.`}
+        </p>
+      )}
       {offering && address ? (
         <OfferForm
+          start={firstMilestone(conversation)}
           conversationId={id}
           address={address}
           onCancel={() => setOffering(false)}

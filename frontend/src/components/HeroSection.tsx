@@ -12,14 +12,14 @@ export function HeroSection() {
             decides.
           </p>
           <div className="actions">
-            <Link href="/auth" className="btn">
-              Get started
+            <Link href="/jobs/new" className="btn">
+              Post a job
             </Link>
-            <Link href="/listings" className="btn ghost">
-              Browse services
+            <Link href="/jobs" className="btn ghost">
+              Find work
             </Link>
           </div>
-          <p className="hero-note">Free test money and a wallet come with your account. Stellar testnet only.</p>
+          <p className="hero-note">Join with your fingerprint. No seed phrase, and free test money. Stellar testnet only.</p>
         </div>
         <FlowDemo />
       </div>

@@ -14,6 +14,8 @@ export type Conversation = {
   client: { id: string; displayName: string };
   freelancer: { id: string; displayName: string };
   listing: { id: string; title: string } | null;
+  job: { id: string; title: string } | null;
+  hired: { priceUsdc: number; deliveryDays: number } | null;
   myRole: "client" | "freelancer" | "arbiter";
 };
 export type Message = {
@@ -36,5 +38,5 @@ export const chat = {
   get: (id: string) => http<{ conversation: Conversation }>(one(id)),
   messages: (id: string, after: number) => http<{ messages: Message[] }>(`${one(id)}/messages?after=${after}`),
   send: (id: string, body: string) => http<{ message: Message }>(`${one(id)}/messages`, "POST", { body }),
-  notifications: () => http<{ unreadMessages: number; clocks: Clock[] }>("/api/notifications"),
+  notifications: () => http<{ unreadMessages: number; waitingProposals: number; clocks: Clock[] }>("/api/notifications"),
 };

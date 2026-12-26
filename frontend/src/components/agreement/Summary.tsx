@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Money from "@/components/Money";
 import MoneyBar from "@/components/MoneyBar";
-import { EXPLORER_URL } from "@/config";
+import { explorerAddress } from "@/config";
 import { moneyParts } from "@/lib/progress";
 import type { Agreement } from "@/types";
 
@@ -20,7 +20,7 @@ export default function Summary({ agreement: a, wallet }: Props) {
             <dt>{role}</dt>
             <dd>
               {address === wallet && "You, "}
-              <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer" className="mono font-medium" title={address}>
+              <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="mono font-medium" title={address}>
                 {address.slice(0, 4)}…{address.slice(-4)}
               </a>
             </dd>

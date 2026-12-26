@@ -3,9 +3,10 @@
 import { Check, Copy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import SendMoney from "@/components/SendMoney";
 import SignInGate from "@/components/SignInGate";
 import WalletMoney from "@/components/WalletMoney";
-import { EXPLORER_URL } from "@/config";
+import { explorerAddress } from "@/config";
 import { logout, requestTestnetFaucet, saveWalletMode, updateAccount, type UserProfile } from "@/lib/auth";
 import { withdraw } from "@/lib/escrow";
 import { errorMessage } from "@/lib/http";
@@ -55,7 +56,7 @@ function Wallet({ user }: { user: UserProfile }) {
     });
 
   const switchMode = (mode: WalletMode) =>
-    run("mode", mode === "varial" ? "Varial now signs for you." : "The built-in wallet now signs for you.", async () => {
+    run("mode", mode === "varial" ? "Varial now signs for you." : "Your Provabyte wallet now signs for you.", async () => {
       const varialPublicKey = mode === "varial" ? (wallet?.varialPublicKey ?? (await connectWallet())) : undefined;
       setSessionWallet(await saveWalletMode({ mode, ...(varialPublicKey ? { varialPublicKey } : {}) }));
     });
@@ -67,7 +68,9 @@ function Wallet({ user }: { user: UserProfile }) {
   }
 
   const modes: [WalletMode, string, string][] = [
-    ["managed", "Built-in wallet", "One click, nothing to install. Our server holds the key."],
+    wallet?.builtInMode === "passkey"
+      ? ["passkey", "Your passkey", "Your fingerprint, face or screen lock approves every payment. We never hold a key."]
+      : ["managed", "Built-in wallet", "One click, nothing to install. Our server holds the key."],
     ["varial", "Varial extension", wallet?.varialPublicKey ? `Linked to ${wallet.varialPublicKey.slice(0, 4)}…${wallet.varialPublicKey.slice(-4)}` : "Use your own Stellar wallet. You hold the key."],
   ];
 
@@ -89,26 +92,35 @@ function Wallet({ user }: { user: UserProfile }) {
               <span className="font-sans text-lg tracking-normal text-night-muted">{" test USDC"}</span>
             </p>
             <p className="text-sm text-night-muted">
-              <span className="mono">{Math.floor(Number(wallet?.balances.xlm ?? 0)).toLocaleString("en")}</span> test XLM for network fees
+              {wallet?.activeMode === "passkey" ? (
+                "Provabyte pays the network fees"
+              ) : (
+                <>
+                  <span className="mono">{Math.floor(Number(wallet?.balances.xlm ?? 0)).toLocaleString("en")}</span> test XLM for network fees
+                </>
+              )}
             </p>
             <div className="actions mt-5">
               <button type="button" className="btn" disabled={busy !== null} onClick={addFunds}>
                 {busy === "faucet" ? "Adding…" : "Add 100 test USDC"}
               </button>
-              <Link href="/listings" className="btn ghost">Find talent</Link>
+              <Link href={user.role === "freelancer" ? "/jobs" : "/jobs/new"} className="btn ghost">{user.role === "freelancer" ? "Find work" : "Post a job"}</Link>
             </div>
             {wallet && !wallet.usdcTrustlineReady && <p className="mt-4 text-sm">This wallet cannot hold our test USDC yet. Add test USDC once to set it up.</p>}
           </section>
 
+          <SendMoney address={address} balance={wallet?.balances.usdc ?? "0"} />
+
           <section className="card mt-4">
-            <h2 className="text-lg">Address</h2>
+            <h2 className="text-lg">Receive money</h2>
+            <p className="mt-1 text-muted">Share this address to be paid in our test USDC.</p>
             <p className="mono mt-2 text-sm break-all">{address}</p>
             <div className="actions">
               <button type="button" className="ghost" onClick={copy}>
                 {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
                 {copied ? "Copied" : "Copy address"}
               </button>
-              <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer" className="btn ghost">
+              <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="btn ghost">
                 View on explorer
               </a>
             </div>

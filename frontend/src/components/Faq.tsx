@@ -13,7 +13,15 @@ const ITEMS = [
   },
   {
     q: "Do I need a crypto wallet?",
-    a: "No. Your account comes with a testnet wallet, so there is nothing to install. If you already use Varial, you can link it on the wallet page.",
+    a: "No. You join with your fingerprint, face or screen lock, and that becomes your wallet. There is no seed phrase. If you already use Varial, you can link it on the wallet page.",
+  },
+  {
+    q: "Can Provabyte take my money?",
+    a: "Not with a passkey account. The key stays with your device, and the wallet contract refuses anything you did not approve. If you join with email instead, our server holds your testnet key.",
+  },
+  {
+    q: "What if I lose my phone?",
+    a: "Phones and browsers usually back up passkeys to your Google or Apple account, so it returns on your next device. We cannot restore one ourselves, and there is no second key yet.",
   },
   {
     q: "Is this real money?",

@@ -80,7 +80,7 @@ export default function FlowDemo() {
   return (
     <div className="doc" role="group" aria-label="Example agreement">
       <div className="doc-top">
-        <span className="doc-title">Agreement #12</span>
+        <span className="doc-title">Sample agreement</span>
         <span className="doc-live">
           <span className="net">Example</span>
           <button

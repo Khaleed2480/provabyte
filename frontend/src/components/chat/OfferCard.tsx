@@ -24,11 +24,11 @@ export default function OfferCard({ agreementId, address, onChanged }: Props) {
   usePolling(load, 10_000);
 
   async function act(action: ActionName) {
-    if (!address) return;
+    if (!address || !agreement) return;
     setBusy(true);
     setError(null);
     try {
-      await runAction(agreementId, action, address);
+      await runAction(agreementId, action, address, {}, agreement.total);
       await load();
       onChanged();
       void refreshSession();
