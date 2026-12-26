@@ -418,3 +418,68 @@ fn each_action_needs_the_right_signature() {
         assert_eq!(signers, std::vec![right], "{name}");
     }
 }
+
+// The caller of `withdraw` is also the receiver, so this checks nobody can trigger it for someone else.
+#[test]
+fn only_the_owner_collects_held_money_and_it_adds_up() {
+    let s = setup();
+    let id = s.disputed();
+    s.escrow.submit(&id, &1, &s.file());
+    s.asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let admin = StellarAssetClient::new(&s.env, &s.asset.address());
+    admin.set_authorized(&s.freelancer, &false);
+    s.escrow.approve(&id, &0);
+    s.escrow.approve(&id, &1);
+    assert_eq!(s.escrow.owed(&s.freelancer), 150 * USDC);
+
+    admin.set_authorized(&s.freelancer, &true);
+    s.env.mock_auths(&[MockAuth {
+        address: &s.client,
+        invoke: &MockAuthInvoke {
+            contract: &s.escrow.address,
+            fn_name: "withdraw",
+            args: (s.freelancer.clone(),).into_val(&s.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(s.escrow.try_withdraw(&s.freelancer).is_err());
+    s.env.mock_all_auths();
+    s.escrow.withdraw(&s.freelancer);
+    assert_eq!((s.usdc.balance(&s.freelancer), s.held()), (150 * USDC, 0));
+}
+
+// All agreements share one balance, so one of them must never reach another's money.
+#[test]
+fn agreements_never_touch_each_others_money() {
+    let s = setup();
+    let (a, b) = (s.disputed(), s.funded());
+    s.escrow.resolve(&a, &0, &(100 * USDC));
+    s.pass(20 * DAY);
+    s.escrow.refund(&a, &1);
+    assert_eq!(s.held(), 150 * USDC);
+    fails!(s.escrow.try_refund(&a, &1), Error::WrongStatus);
+    fails!(s.escrow.try_resolve(&a, &0, &0), Error::WrongStatus);
+    fails!(s.escrow.try_expire_dispute(&s.client, &a, &0), Error::WrongStatus);
+    assert_eq!((s.held(), s.m(b, 0).status), (150 * USDC, MilestoneStatus::Pending));
+}
+
+// Every wrong move from every state, including ones the happy paths never try.
+#[test]
+fn actions_from_the_wrong_state_are_refused() {
+    let s = setup();
+    let id = s.funded();
+    fails!(s.escrow.try_dispute(&s.client, &id, &0), Error::WrongStatus);
+    fails!(s.escrow.try_claim_on_silence(&id, &0), Error::WrongStatus);
+    fails!(s.escrow.try_resolve(&id, &0, &0), Error::WrongStatus);
+    fails!(s.escrow.try_agree_split(&s.client, &id, &0, &0), Error::WrongStatus);
+    s.escrow.submit(&id, &0, &s.file());
+    fails!(s.escrow.try_submit(&id, &0, &s.file()), Error::WrongStatus);
+    fails!(s.escrow.try_resolve(&id, &0, &0), Error::WrongStatus);
+    fails!(s.escrow.try_agree_split(&s.freelancer, &id, &0, &0), Error::WrongStatus);
+    fails!(s.escrow.try_expire_dispute(&s.client, &id, &0), Error::WrongStatus);
+    s.escrow.dispute(&s.client, &id, &0);
+    fails!(s.escrow.try_dispute(&s.client, &id, &0), Error::WrongStatus);
+    fails!(s.escrow.try_agree_split(&s.arbiter, &id, &0, &0), Error::NotAParty);
+    fails!(s.escrow.try_agree_split(&s.client, &id, &0, &-1), Error::BadSplit);
+    fails!(s.escrow.try_agree_split(&s.client, &id, &0, &(100 * USDC + 1)), Error::BadSplit);
+}
