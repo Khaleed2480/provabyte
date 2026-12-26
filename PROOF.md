@@ -10,7 +10,7 @@ Everything here is on Stellar testnet. The same data is in `frontend/src/data` a
 | Test USDC contract | [`CDSITRIXNMFSYHYMW4AGWNLDOZSB2QQI3UZFYV7U26BWGXSB5H26PNXP`](https://stellar.expert/explorer/testnet/contract/CDSITRIXNMFSYHYMW4AGWNLDOZSB2QQI3UZFYV7U26BWGXSB5H26PNXP) |
 | Test USDC issuer | [`GDY3RTJZMHLVLRF7YWBRYOITPJB7V6MF34JBTNA6SXMEPAAVEZX4GQT3`](https://stellar.expert/explorer/testnet/account/GDY3RTJZMHLVLRF7YWBRYOITPJB7V6MF34JBTNA6SXMEPAAVEZX4GQT3) |
 
-The WASM hash is `123d098c511a1485e3ff3ed5996121d93e3f0e76076dab1c20915b2d28747ad3`. It was built with Rust 1.97.1 and Stellar CLI 30.1.0. To compare, run `stellar contract build` in `backend/contracts`.
+The WASM hash is `123d098c511a1485e3ff3ed5996121d93e3f0e76076dab1c20915b2d28747ad3`. It was built with Rust 1.97.1 and Stellar CLI 30.1.0. To compare, run `stellar contract build` in `contracts`.
 
 ## One agreement, every ending
 

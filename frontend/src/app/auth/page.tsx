@@ -86,6 +86,9 @@ function AuthForm() {
           {joining ? "Sign in instead" : "Create an account"}
         </button>
       </p>
+      <p className="small mt-2">
+        By continuing, you accept our <Link href="/terms">Terms and Conditions</Link> and <Link href="/privacy">Privacy Policy</Link>.
+      </p>
     </>
   );
 }

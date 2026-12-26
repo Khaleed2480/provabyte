@@ -1,4 +1,4 @@
-// Shapes shared between the pages and the API. Keep in sync with docs/INTEGRATION.md.
+// Shapes shared between the pages and the API. Keep in sync with the routes in backend/api/src.
 // Amounts are strings like "12.5" (never numbers). Times are unix seconds.
 
 export type AgreementStatus = "Draft" | "Funded" | "Cancelled";

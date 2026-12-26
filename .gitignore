@@ -14,3 +14,6 @@ data/
 
 # Google sign in keys as downloaded
 client_secret*.json
+
+# Working notes, kept on our own computers
+/docs/

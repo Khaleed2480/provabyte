@@ -1,6 +1,6 @@
 # Provabyte API
 
-Fastify, TypeScript and Postgres. Setup and commands are in the [main README](../../README.md), and the endpoints are in [docs/INTEGRATION.md](../../docs/INTEGRATION.md).
+Fastify, TypeScript and Postgres. Setup and commands are in the [main README](../../README.md). Each folder in `src` holds the endpoints of one part, in its `routes.ts` file.
 
 ## Deploying
 

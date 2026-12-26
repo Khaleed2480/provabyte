@@ -9,7 +9,7 @@ import {
 } from "@stellar/stellar-sdk";
 
 const ENV = new URL("../.env", import.meta.url);
-const WASM = new URL("../../contracts/target/wasm32v1-none/release/provabyte_escrow.wasm", import.meta.url);
+const WASM = new URL("../../../contracts/target/wasm32v1-none/release/provabyte_escrow.wasm", import.meta.url);
 // Lives with the website, so the judge page always shows what is really deployed.
 const OUT = new URL("../../../frontend/src/data/deployment.json", import.meta.url);
 const WEB_ENV = new URL("../../../frontend/.env.local", import.meta.url);

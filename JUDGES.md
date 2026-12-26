@@ -57,8 +57,8 @@ Expect 23 contract tests, 85 API tests and 23 website tests to pass, then a clea
 
 ## Where to look in the code
 
-- `backend/contracts/escrow/src/lib.rs`: the whole contract. `close` is the only way a milestone can end.
-- `backend/contracts/escrow/src/test_invariant.rs`: the money and liveness test.
+- `contracts/escrow/src/lib.rs`: the whole contract. `close` is the only way a milestone can end.
+- `contracts/escrow/src/test_invariant.rs`: the money and liveness test.
 - `frontend/src/lib/passkey.ts`: what a passkey is asked to approve, and what the browser refuses first.
 - `frontend/src/lib/devices.ts` and `backend/api/src/wallet/devices.ts`: how a second device joins, and how a lost one is removed.
 - `backend/api/src/bytes/ledger.ts`: how Bytes are spent, bought and returned.
