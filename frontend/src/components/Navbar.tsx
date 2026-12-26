@@ -1,105 +1,136 @@
 "use client";
 
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import BrandMark from "@/components/site/BrandMark";
+import { chat } from "@/lib/chat";
+import { useSession } from "@/lib/session";
+import { usePolling } from "@/lib/usePolling";
+
+type Item = { label: string; href: string; count?: number; countLabel?: string };
+
+function Badge({ count = 0, label }: { count?: number; label?: string }) {
+  if (count === 0) return null;
+  return (
+    <span className="mono rounded-full bg-white px-2 text-xs font-semibold text-ink">
+      {count}
+      <span className="sr-only"> {label}</span>
+    </span>
+  );
+}
+
+function Links({ items, path, tall, onPick }: { items: Item[]; path: string; tall?: boolean; onPick?: () => void }) {
+  return items.map((item) => {
+    const here = path === item.href || path.startsWith(`${item.href}/`);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onPick}
+        aria-current={here ? "page" : undefined}
+        className={`inline-flex items-center gap-2 font-semibold no-underline transition-colors hover:text-white ${
+          tall ? "min-h-13 border-b border-night-line text-lg" : "min-h-11 text-sm"
+        } ${here ? "text-white" : "text-night-muted"} ${here && !tall ? "shadow-[inset_0_-2px_0_#fff]" : ""}`}
+      >
+        {item.label}
+        <Badge count={item.count} label={item.countLabel} />
+      </Link>
+    );
+  });
+}
+
+// Reading the path has to sit behind Suspense, so only the links wait for it.
+function ActiveLinks(props: { items: Item[]; tall?: boolean; onPick?: () => void }) {
+  return <Links {...props} path={usePathname()} />;
+}
 
 export function Navbar() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [clocks, setClocks] = useState(0);
+  const { ready, user, wallet } = useSession();
+
+  usePolling(
+    async () => {
+      const n = await chat.notifications();
+      setUnread(n.unreadMessages);
+      setClocks(n.clocks.length);
+    },
+    15_000,
+    user !== null,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+
+  const items: Item[] = [
+    { label: "Find talent", href: "/listings" },
+    { label: "Messages", href: "/messages", count: user ? unread : 0, countLabel: "unread" },
+    { label: "Agreements", href: "/agreements", count: user ? clocks : 0, countLabel: "clocks ending soon" },
+    ...(user?.role === "arbiter" ? [{ label: "Disputes", href: "/arbiter" }] : []),
+    { label: "How it works", href: "/escrow" },
+    { label: "On-chain proof", href: "/judge" },
+  ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090c]/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-        <Link href="/" className="group flex items-center gap-2.5 text-white no-underline">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-400/10 font-mono text-xs font-bold text-emerald-300 transition duration-300 group-hover:scale-105 group-hover:bg-emerald-400 group-hover:text-black">
-            P
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight">Provabyte</span>
+    <header className="night on-dark sticky top-0 z-50 border-b border-night-line">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 font-bold no-underline">
+          <BrandMark /> Provabyte
         </Link>
 
-        <nav className="hidden items-center gap-7 text-xs font-medium text-zinc-400 md:flex">
-          <Link href="/listings" className="text-zinc-400 no-underline transition hover:text-white">
-            Find Talent
-          </Link>
-          <Link href="/messages" className="text-zinc-400 no-underline transition hover:text-white">
-            Messages
-          </Link>
-          <Link href="/agreements" className="text-zinc-400 no-underline transition hover:text-white">
-            Agreements
-          </Link>
-          <Link href="/escrow" className="text-zinc-400 no-underline transition hover:text-white">
-            How Escrow Works
-          </Link>
+        <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
+          <Suspense fallback={<Links items={items} path="" />}>
+            <ActiveLinks items={items} />
+          </Suspense>
         </nav>
 
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/wallet"
-            className="hidden rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 no-underline transition hover:border-white/35 hover:bg-white/[0.09] sm:inline-flex"
-          >
-            Wallet
-          </Link>
-
-          <Link
-            href="/auth"
-            className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-black no-underline transition hover:bg-zinc-200"
-          >
-            Get Started
-          </Link>
-
+        <div className={`flex items-center gap-2 ${ready ? "" : "invisible"}`}>
+          {user ? (
+            <Link href="/wallet" className="btn ghost text-sm" aria-label={`Wallet of ${user.displayName}`}>
+              Wallet
+              {wallet && <span className="mono font-medium text-night-muted">{Number(wallet.balances.usdc).toFixed(2)}</span>}
+            </Link>
+          ) : (
+            <>
+              <Link href="/auth?mode=login" className="hidden min-h-11 items-center px-3 text-sm font-semibold no-underline hover:underline sm:inline-flex">
+                Sign in
+              </Link>
+              <Link href="/auth" className="btn text-sm">
+                Get started
+              </Link>
+            </>
+          )}
           <button
             type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
-            className="m-0 flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] p-0 text-zinc-200 transition hover:border-white/35 hover:bg-white/10"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="site-menu"
+            className="w-11.5 border-night-line px-0 lg:hidden"
           >
-            <svg
-              className={`h-4 w-4 transition-transform duration-300 ${menuOpen ? "rotate-90" : ""}`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-            >
-              {menuOpen ? (
-                <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
-              ) : (
-                <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-              )}
-            </svg>
+            {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
           </button>
         </div>
       </div>
 
-      {/* Smooth Animated Mobile / Full Menu */}
-      <div
-        className={`grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          menuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
+      <nav
+        id="site-menu"
+        aria-label="Menu"
+        hidden={!open}
+        className={`${open ? "grid" : ""} max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-night-line px-5 pb-6 pt-2 lg:hidden`}
       >
-        <div className="overflow-hidden border-t border-white/10 bg-[#08090c]">
-          <nav className="mx-auto grid max-w-6xl gap-2 px-5 py-4 sm:grid-cols-2 md:grid-cols-3">
-            {[
-              { label: "Find Talent", sub: "Browse freelancer services", href: "/listings" },
-              { label: "Messages & Offers", sub: "Negotiate and fund in chat", href: "/messages" },
-              { label: "Built-In Wallet", sub: "USDC balance & test funds", href: "/wallet" },
-              { label: "My Agreements", sub: "Active milestone contracts", href: "/agreements" },
-              { label: "How Escrow Works", sub: "Interactive clause walkthrough", href: "/escrow" },
-              { label: "Arbiter Panel", sub: "Neutral dispute queue", href: "/arbiter" },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="group rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 no-underline transition hover:border-emerald-400/40 hover:bg-white/[0.07]"
-              >
-                <p className="m-0 text-sm font-semibold text-white">{item.label}</p>
-                <p className="m-0 mt-0.5 text-xs text-zinc-400 group-hover:text-zinc-300">
-                  {item.sub}
-                </p>
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </div>
+        <Suspense>
+          <ActiveLinks items={items} tall onPick={() => setOpen(false)} />
+          {!user && <ActiveLinks items={[{ label: "Sign in", href: "/auth" }]} tall onPick={() => setOpen(false)} />}
+        </Suspense>
+      </nav>
     </header>
   );
 }

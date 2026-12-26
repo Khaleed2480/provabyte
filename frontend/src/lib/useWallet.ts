@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { sessionAddress, useSession } from "@/lib/session";
 
-// One shared wallet address for the whole site. It lives in sessionStorage, so it survives
+// Address of a Varial wallet connected without an account. One shared wallet address for the whole site. It lives in sessionStorage, so it survives
 // moving between pages and refreshes, and is forgotten when the browser tab is closed.
 const KEY = "provabyte.wallet";
 const listeners = new Set<() => void>();
@@ -47,7 +48,9 @@ export function setWalletAddress(address: string | null) {
 }
 
 // Works like useState: const [wallet, setWallet] = useWalletState();
+// A signed-in account's wallet wins over one connected by hand.
 export function useWalletState(): [string | null, (address: string | null) => void] {
-  const address = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  return [address, setWalletAddress];
+  const connected = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { wallet } = useSession();
+  return [sessionAddress(wallet) ?? connected, setWalletAddress];
 }

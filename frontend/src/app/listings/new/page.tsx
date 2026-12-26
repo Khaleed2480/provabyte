@@ -1,281 +1,169 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Navbar } from "@/components/Navbar";
-import {
-  createListing,
-  fetchListingById,
-  updateListing,
-} from "@/lib/marketplace";
+import SignInGate from "@/components/SignInGate";
+import { CardBody } from "@/components/market/ListingCard";
+import { updateAccount, type UserProfile } from "@/lib/auth";
+import { errorMessage } from "@/lib/http";
+import { CATEGORIES, createListing, fetchListingById, updateListing } from "@/lib/marketplace";
+import { refreshSession } from "@/lib/session";
 
-const CATEGORIES = [
-  "Development",
-  "Design",
-  "Motion",
-  "Writing",
-  "Marketing",
-  "AI & Data",
-];
+const EMPTY = { title: "", category: "Development", description: "", price: "", days: "", links: "" };
 
-function ListingFormInner() {
+function BecomeFreelancer() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function handleSwitch() {
+    setBusy(true);
+    try {
+      await updateAccount({ role: "freelancer" });
+      await refreshSession();
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="empty">
+      <h1 className="page-title">Post a service</h1>
+      <p>Your account is set to hiring. Switch it to freelancer to offer services. You can switch back at any time.</p>
+      <button type="button" disabled={busy} onClick={handleSwitch}>
+        Switch to freelancer
+      </button>
+      {error && <p role="alert" className="alert">{error}</p>}
+    </div>
+  );
+}
+
+function ListingForm({ user, editId }: { user: UserProfile; editId: string | null }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const editId = searchParams.get("edit");
-
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Development");
-  const [description, setDescription] = useState("");
-  const [startingPriceUsdc, setStartingPriceUsdc] = useState("150");
-  const [deliveryDays, setDeliveryDays] = useState("5");
-  const [sampleLinksText, setSampleLinksText] = useState("");
-
-  const [loading, setLoading] = useState(Boolean(editId));
+  const [form, setForm] = useState(EMPTY);
+  const [loading, setLoading] = useState(editId !== null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const set = (change: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...change }));
 
   useEffect(() => {
     if (!editId) return;
     fetchListingById(editId)
-      .then(({ listing }) => {
-        setTitle(listing.title);
-        setCategory(listing.category);
-        setDescription(listing.description);
-        setStartingPriceUsdc(String(listing.startingPriceUsdc));
-        setDeliveryDays(String(listing.deliveryDays));
-        setSampleLinksText(listing.sampleLinks.join("\n"));
-      })
-      .catch((err) => {
-        setError(
-          err instanceof Error ? err.message : "Could not load listing."
-        );
-      })
+      .then(({ listing: l }) =>
+        setForm({ title: l.title, category: l.category, description: l.description, price: String(l.startingPriceUsdc), days: String(l.deliveryDays), links: l.sampleLinks.join("\n") }),
+      )
+      .catch((e) => setError(errorMessage(e, "This service could not load.")))
       .finally(() => setLoading(false));
   }, [editId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-
-    const price = Number(startingPriceUsdc);
-    const days = Number(deliveryDays);
-    if (!Number.isFinite(price) || price <= 0) {
-      setError("Starting price must be greater than 0 USDC.");
-      return;
-    }
-    if (!Number.isInteger(days) || days <= 0) {
-      setError("Delivery time must be a whole number of days (1 or more).");
-      return;
-    }
-
-    const sampleLinks = sampleLinksText
-      .split(/[\n,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
+    setError(null);
     setSaving(true);
+    const body = {
+      title: form.title.trim(),
+      category: form.category,
+      description: form.description.trim(),
+      startingPriceUsdc: Number(form.price),
+      deliveryDays: Number(form.days),
+      sampleLinks: form.links.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean),
+    };
     try {
-      if (editId) {
-        const { listing } = await updateListing(editId, {
-          title: title.trim(),
-          category,
-          description: description.trim(),
-          startingPriceUsdc: price,
-          deliveryDays: days,
-          sampleLinks,
-        });
-        router.push(`/listings/${listing.id}`);
-      } else {
-        const { listing } = await createListing({
-          title: title.trim(),
-          category,
-          description: description.trim(),
-          startingPriceUsdc: price,
-          deliveryDays: days,
-          sampleLinks,
-        });
-        router.push(`/listings/${listing.id}`);
-      }
+      const { listing } = await (editId ? updateListing(editId, body) : createListing(body));
+      router.push(`/listings/${listing.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save listing.");
-    } finally {
+      setError(errorMessage(err, "The service was not saved."));
       setSaving(false);
     }
   }
 
+  if (loading) return <div className="skeleton min-h-96" role="status" aria-label="Loading" />;
+
   return (
-    <main className="mx-auto max-w-2xl px-5 py-12">
-      <Link
-        href="/listings"
-        className="text-xs font-semibold text-zinc-500 no-underline hover:text-black"
-      >
-        ← Back to listings
-      </Link>
-
-      <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-7 sm:p-8">
-        <p className="m-0 font-mono text-xs uppercase tracking-widest text-zinc-500">
-          {editId ? "Edit listing" : "New service listing"}
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-black">
-          {editId ? "Update your service" : "Post what you do"}
-        </h1>
-        <p className="mt-1.5 text-sm text-zinc-600">
-          Clients can find this in search, message you, and agree milestones in
-          chat.
-        </p>
-
-        {loading ? (
-          <div className="py-12 text-center text-sm text-zinc-500">
-            Loading listing...
+    <>
+      <h1 className="page-title">{editId ? "Edit your service" : "Post a service"}</h1>
+      <p className="lede">Clients find it in search and message you. The real terms are agreed in the chat.</p>
+      <div className="split">
+        <form onSubmit={handleSubmit} className="card">
+          <label>
+            Service title
+            <input required minLength={6} maxLength={120} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Build a responsive landing page" />
+          </label>
+          <label>
+            Category
+            <select value={form.category} onChange={(e) => set({ category: e.target.value })}>
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <div className="grid-2 mt-3.5">
+            <label>
+              Starting price (USDC)
+              <input type="number" inputMode="decimal" required min={1} step="any" value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="150" className="mono" />
+            </label>
+            <label>
+              Delivery time (days)
+              <input type="number" inputMode="numeric" required min={1} max={180} step={1} value={form.days} onChange={(e) => set({ days: e.target.value })} placeholder="5" className="mono" />
+            </label>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-            <div>
-              <label htmlFor="title" className="m-0 block text-xs font-semibold text-zinc-700">
-                Service title
-              </label>
-              <input
-                id="title"
-                type="text"
-                required
-                minLength={6}
-                maxLength={120}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Build a responsive Next.js landing page"
-                className="mt-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="category" className="m-0 block text-xs font-semibold text-zinc-700">
-                  Category
-                </label>
-                <select
-                  id="category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium text-black"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="price" className="m-0 block text-xs font-semibold text-zinc-700">
-                  Starting price (USDC)
-                </label>
-                <input
-                  id="price"
-                  type="number"
-                  min={1}
-                  step="1"
-                  required
-                  value={startingPriceUsdc}
-                  onChange={(e) => setStartingPriceUsdc(e.target.value)}
-                  className="mt-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="days" className="m-0 block text-xs font-semibold text-zinc-700">
-                  Delivery time (days)
-                </label>
-                <input
-                  id="days"
-                  type="number"
-                  min={1}
-                  max={180}
-                  step="1"
-                  required
-                  value={deliveryDays}
-                  onChange={(e) => setDeliveryDays(e.target.value)}
-                  className="mt-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="description" className="m-0 block text-xs font-semibold text-zinc-700">
-                Description &amp; what&apos;s included
-              </label>
-              <textarea
-                id="description"
-                rows={5}
-                required
-                minLength={20}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe deliverables, revisions, and what you need from the client to start..."
-                className="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-black"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="samples" className="m-0 block text-xs font-semibold text-zinc-700">
-                Sample work links (one URL per line, optional)
-              </label>
-              <textarea
-                id="samples"
-                rows={3}
-                value={sampleLinksText}
-                onChange={(e) => setSampleLinksText(e.target.value)}
-                placeholder={"https://github.com/yourname/project\nhttps://dribbble.com/shots/example"}
-                className="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-xs text-black"
-              />
-            </div>
-
-            {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
-                {error}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="m-0 rounded-xl border-0 bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
-              >
-                {saving
-                  ? "Saving..."
-                  : editId
-                  ? "Save changes"
-                  : "Publish listing"}
-              </button>
-              <Link
-                href="/listings"
-                className="rounded-xl border border-zinc-300 bg-white px-5 py-3 text-sm font-medium text-zinc-700 no-underline hover:border-black hover:text-black"
-              >
-                Cancel
-              </Link>
-            </div>
-          </form>
-        )}
+          <label>
+            Description
+            <textarea required minLength={20} rows={6} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="What you deliver, how many revisions, and what you need to start" />
+          </label>
+          <label>
+            Sample work, one link per line (optional)
+            <textarea rows={3} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" />
+          </label>
+          {error && <p role="alert" className="alert">{error}</p>}
+          <div className="actions">
+            <button type="submit" disabled={saving}>
+              {saving ? "Saving…" : editId ? "Save changes" : "Publish service"}
+            </button>
+            <Link href={editId ? `/listings/${editId}` : "/listings"} className="btn ghost">
+              Cancel
+            </Link>
+          </div>
+        </form>
+        <aside className="split-aside" aria-label="Preview">
+          <h2 className="small mb-2">How clients will see it</h2>
+          <div className="card flex flex-col">
+            <CardBody
+              item={{
+                title: form.title || "Your service title",
+                category: form.category,
+                description: form.description || "The first lines of your description appear here.",
+                startingPriceUsdc: Number(form.price) || 0,
+                deliveryDays: Number(form.days) || 1,
+                status: "active",
+                by: user.displayName,
+              }}
+            />
+          </div>
+        </aside>
       </div>
-    </main>
+    </>
+  );
+}
+
+function NewListing() {
+  const editId = useSearchParams().get("edit");
+  return (
+    <SignInGate title="Post a service">
+      {(user) => (user.role === "client" ? <BecomeFreelancer /> : <ListingForm user={user} editId={editId} />)}
+    </SignInGate>
   );
 }
 
 export default function NewListingPage() {
   return (
-    <div className="min-h-screen bg-[#f7f7f5] text-[#09090b]">
-      <Navbar />
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-2xl px-5 py-14 text-center text-sm text-zinc-500">
-            Loading editor...
-          </div>
-        }
-      >
-        <ListingFormInner />
+    <main className="shell">
+      <Link href="/listings" className="back">
+        <ArrowLeft size={16} aria-hidden /> All services
+      </Link>
+      <Suspense>
+        <NewListing />
       </Suspense>
-    </div>
+    </main>
   );
 }

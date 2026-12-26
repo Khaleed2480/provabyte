@@ -9,11 +9,11 @@ const ITEMS = [
   },
   {
     q: "What if the work is not good enough?",
-    a: "A contract cannot judge quality. The client can dispute inside the review window, the money freezes, and a named arbiter decides.",
+    a: "A contract cannot judge quality. The client can dispute inside the review window, the money freezes, and you either agree a split or a named arbiter decides one.",
   },
   {
     q: "Do I need a crypto wallet?",
-    a: "Yes, to create, fund or approve, because every step is signed by you. Freighter is free. You can open an agreement page without one.",
+    a: "No. Your account comes with a testnet wallet, so there is nothing to install. If you already use Varial, you can link it on the wallet page.",
   },
   {
     q: "Is this real money?",

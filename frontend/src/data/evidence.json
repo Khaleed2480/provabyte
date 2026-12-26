@@ -1,0 +1,31 @@
+{
+  "network": "testnet",
+  "runs": [
+    {
+      "at": "2026-12-25T18:09:43.266Z",
+      "escrow": "CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6",
+      "agreementId": 1,
+      "steps": {
+        "create": "5a40745bddc655b15420c6a69fab867d99c7e0223c687f50bc91d003e64e4bac",
+        "fund": "2d7dd0f995bf087c0df5e0676441186baed91b79c0f60061ea27bc7772081992",
+        "submit": "bcb08d4b9d73ba3c3b71cf4673fded0430dfd57485cd1b2edc542388b078b0af",
+        "approve": "a2af6b6a9472c03c6884a7fd5714b2f3f5432051d24e1ae68daf3f1272498407",
+        "dispute": "72ed97e633426222ad17c8f886b860483bfcb464070804b2fafba2f76937dea2",
+        "resolve": "ddef642ed626e64f381cbd94e4f8ba728ae6c2cb219c5eba88304f8fe6407dca",
+        "offerSplit": "ab5c2f7c754dfdb6df541255a2d4fea2b4b2b1344ad88c79bccd8b6ab6381025",
+        "acceptSplit": "1fd0284ba55accb90e3bf5b79b8dd5d4261d6d7746671c9b4b1ea90bd603c4ed",
+        "disputeLeftOpen": "9c817fd0e02cdac3e9b4c8a27a33ebe0b066273b65808467a88fb9745a7be0ea",
+        "claim-silence": "2b20c2e56c43bce230677e5c2aadec13d7378a648e7356672087cc4d73cd8bd8",
+        "refund": "f20140bd4fbb6214734ef7219d5ce2bd1ef06122544fa619b47f5d78b54f0935"
+      },
+      "result": [
+        "Released 10",
+        "Released 5",
+        "Refunded 0",
+        "Released 3",
+        "Released 4",
+        "Disputed 0"
+      ]
+    }
+  ]
+}

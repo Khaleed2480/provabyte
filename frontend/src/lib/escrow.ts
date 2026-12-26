@@ -2,14 +2,36 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { TOKEN_DECIMALS } from "@/config";
 import { api } from "@/lib/api";
 import { signXdr } from "@/lib/wallet";
-import type { ActionExtra, ActionName, CreateAgreementBody, PreparedTx, SubmitResult } from "@/types";
+import type { ActionExtra, ActionName, CreateAgreementBody, MilestoneBody, PreparedTx, SubmitResult } from "@/types";
 
 // ---- What the form holds (text, as typed) ----
-export type MilestoneForm = { title: string; amount: string; deadline: string; reviewDays: string };
+export type ReviewUnit = "minutes" | "hours" | "days";
+export type MilestoneForm = {
+  title: string;
+  description: string;
+  amount: string;
+  deadline: string;
+  review: string;
+  reviewUnit: ReviewUnit;
+};
 export type AgreementForm = { freelancer: string; client: string; arbiter: string; milestones: MilestoneForm[] };
 
 const UNIT = BigInt(10 ** TOKEN_DECIMALS);
-const DAY_SECONDS = 86400;
+const UNIT_SECONDS: Record<ReviewUnit, number> = { minutes: 60, hours: 3600, days: 86400 };
+const MAX_REVIEW_SECONDS = 90 * 86400;
+
+export const newMilestone = (): MilestoneForm => ({
+  title: "",
+  description: "",
+  amount: "",
+  deadline: "",
+  review: "5",
+  reviewUnit: "days",
+});
+
+export function describeReview(m: Pick<MilestoneForm, "review" | "reviewUnit">): string {
+  return `${m.review || "0"} ${m.review === "1" ? m.reviewUnit.slice(0, -1) : m.reviewUnit}`;
+}
 
 // "12.5" -> 125000000n. Returns null if the text is not a valid amount.
 export function parseAmount(text: string): bigint | null {
@@ -40,81 +62,61 @@ export function sumAmounts(milestones: MilestoneForm[]): bigint | null {
   return any ? total : null;
 }
 
-export type BuildResult =
-  | { ok: true; body: CreateAgreementBody; total: bigint }
-  | { ok: false; errors: string[] };
+export type MilestonesResult = { milestones: MilestoneBody[]; errors: string[] };
 
-export function buildCreateAgreementBody(form: AgreementForm): BuildResult {
+// Turns typed text into API values, collecting every problem at once.
+export function buildMilestones(forms: MilestoneForm[]): MilestonesResult {
   const errors: string[] = [];
-
-  for (const [label, value] of [
-    ["Freelancer", form.freelancer],
-    ["Client", form.client],
-    ["Arbiter", form.arbiter],
-  ] as const) {
-    if (!StrKey.isValidEd25519PublicKey(value.trim())) {
-      errors.push(`${label} address is not a valid Stellar address (starts with G).`);
-    }
-  }
-  const people = [form.freelancer.trim(), form.client.trim(), form.arbiter.trim()];
-  if (new Set(people).size !== 3) errors.push("Freelancer, client and arbiter must be three different addresses.");
-
-  if (form.milestones.length === 0) errors.push("Add at least one milestone.");
-
+  const milestones: MilestoneBody[] = [];
   const nowSeconds = Math.floor(Date.now() / 1000);
-  const milestones: CreateAgreementBody["milestones"] = [];
-  let total = BigInt(0);
+  if (forms.length === 0) errors.push("Add at least one milestone.");
 
-  form.milestones.forEach((m, i) => {
-    const n = i + 1;
-    if (!m.title.trim()) {
-      errors.push(`Milestone ${n}: add a title.`);
-      return;
-    }
+  forms.forEach((m, i) => {
+    const problem = (text: string) => errors.push(`Milestone ${i + 1}: ${text}`);
     const amount = parseAmount(m.amount);
-    if (amount === null || amount <= BigInt(0)) {
-      errors.push(`Milestone ${n}: enter an amount above 0 (up to ${TOKEN_DECIMALS} decimals).`);
-      return;
-    }
     const deadlineMs = new Date(m.deadline).getTime();
-    if (Number.isNaN(deadlineMs)) {
-      errors.push(`Milestone ${n}: pick a delivery deadline.`);
-      return;
-    }
     const deliveryDeadline = Math.floor(deadlineMs / 1000);
-    if (deliveryDeadline <= nowSeconds) {
-      errors.push(`Milestone ${n}: the delivery deadline must be in the future.`);
-      return;
-    }
-    const days = Number(m.reviewDays);
-    if (!Number.isInteger(days) || days < 1) {
-      errors.push(`Milestone ${n}: the review window must be a whole number of days, at least 1.`);
-      return;
+    const reviewWindow = Number(m.review) * UNIT_SECONDS[m.reviewUnit];
+
+    if (!m.title.trim()) return problem("add a title.");
+    if (amount === null || amount <= BigInt(0)) return problem(`enter an amount above 0 (up to ${TOKEN_DECIMALS} decimals).`);
+    if (Number.isNaN(deadlineMs)) return problem("pick a delivery deadline.");
+    if (deliveryDeadline <= nowSeconds) return problem("the delivery deadline must be in the future.");
+    if (!/^\d+$/.test(m.review) || reviewWindow < 60 || reviewWindow > MAX_REVIEW_SECONDS) {
+      return problem("the review window must be a whole number, between 1 minute and 90 days.");
     }
     milestones.push({
       title: m.title.trim(),
+      description: m.description.trim(),
       amount: formatAmount(amount),
       deliveryDeadline,
-      reviewWindow: days * DAY_SECONDS,
+      reviewWindow,
     });
-    total += amount;
   });
-
-  if (errors.length > 0) return { ok: false, errors };
-
-  return {
-    ok: true,
-    total,
-    body: {
-      freelancer: form.freelancer.trim(),
-      client: form.client.trim(),
-      arbiter: form.arbiter.trim(),
-      milestones,
-    },
-  };
+  return { milestones, errors };
 }
 
-// The API builds the transaction, Freighter signs it, the API sends it. The API never sees a key.
+export type BuildResult = { ok: true; body: CreateAgreementBody } | { ok: false; errors: string[] };
+
+export function buildCreateAgreementBody(form: AgreementForm): BuildResult {
+  const freelancer = form.freelancer.trim();
+  const client = form.client.trim();
+  const arbiter = form.arbiter.trim();
+  const { milestones, errors } = buildMilestones(form.milestones);
+
+  const people = { Freelancer: freelancer, Client: client, Arbiter: arbiter };
+  const partyErrors = Object.entries(people)
+    .filter(([, value]) => !StrKey.isValidEd25519PublicKey(value))
+    .map(([label]) => `${label} address is not a valid Stellar address (starts with G).`);
+  if (new Set(Object.values(people)).size !== 3) {
+    partyErrors.push("Freelancer, client and arbiter must be three different addresses.");
+  }
+
+  const all = [...partyErrors, ...errors];
+  return all.length > 0 ? { ok: false, errors: all } : { ok: true, body: { freelancer, client, arbiter, milestones } };
+}
+
+// The API builds the transaction, the active wallet signs it, and the API sends it.
 async function signAndSubmit(prepared: PreparedTx, address: string): Promise<SubmitResult> {
   const signedXdr = await signXdr(prepared.xdr, address);
   return api.submitTransaction(signedXdr);
@@ -128,6 +130,14 @@ export async function createAgreement(
   const result = await signAndSubmit(prepared, address);
   if (result.agreementId === undefined) throw new Error("The API did not return an agreement ID.");
   return { agreementId: result.agreementId, txHash: result.txHash };
+}
+
+export async function sendOffer(conversationId: string, milestones: MilestoneBody[], address: string) {
+  return signAndSubmit(await api.prepareOffer(conversationId, milestones), address);
+}
+
+export async function withdraw(address: string) {
+  return signAndSubmit(await api.prepareWithdrawal(address), address);
 }
 
 export async function runAction(

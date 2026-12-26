@@ -1,6 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { signInHref } from "@/lib/nav";
+import { useSession } from "@/lib/session";
 import { setWalletAddress } from "@/lib/useWallet";
 import { connectWallet, WalletNotInstalledError } from "@/lib/wallet";
 
@@ -10,6 +14,8 @@ type Props = {
 };
 
 export default function ConnectWallet({ address, onConnected }: Props) {
+  const path = usePathname();
+  const { ready, user } = useSession();
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,35 +34,29 @@ export default function ConnectWallet({ address, onConnected }: Props) {
     }
   }
 
+  if (!ready) return null;
   return (
     <div className="wallet">
-      <span className="net">Testnet</span>
       {address ? (
         <>
+          <span className="small">{user ? "Signing as" : "Connected"}</span>
           <code className="addr mono" title={address}>
             {address.slice(0, 4)}…{address.slice(-4)}
           </code>
-          <button
-            type="button"
-            className="ghost"
-            style={{ padding: "4px 10px", fontSize: "0.8rem" }}
-            onClick={() => setWalletAddress(null)}
-          >
-            Disconnect
-          </button>
+          {!user && (
+            <button type="button" className="ghost" onClick={() => setWalletAddress(null)}>
+              Disconnect
+            </button>
+          )}
         </>
       ) : (
-        <button onClick={handleClick} disabled={busy}>
-          {busy ? "Connecting…" : "Connect wallet"}
+        <button type="button" className="ghost" onClick={handleClick} disabled={busy}>
+          {busy ? "Connecting…" : "Connect Varial"}
         </button>
       )}
       {missing && (
         <p role="alert" className="wallet-error">
-          No Freighter wallet found.{" "}
-          <a href="https://www.freighter.app" target="_blank" rel="noreferrer">
-            Install Freighter
-          </a>
-          , then refresh this page.
+          No Varial wallet found in this browser. <Link href={signInHref(path)}>Sign in</Link> to use a built-in wallet instead.
         </p>
       )}
       {error && (

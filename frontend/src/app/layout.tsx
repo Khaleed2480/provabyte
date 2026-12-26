@@ -1,32 +1,35 @@
-import type { Metadata } from "next";
-import { Manrope, IBM_Plex_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import Footer from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
-});
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const description =
+  "Hire or get hired, agree milestones in chat, and lock the money in a Stellar contract. If someone goes silent, a clock decides.";
 
 export const metadata: Metadata = {
-  title: "Provabyte — Freelance Marketplace with Built-In Escrow",
-  description:
-    "Find freelancers, agree terms in chat, and pay from a built-in wallet backed by Stellar smart contracts.",
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  title: { default: "Provabyte | Escrow you cannot be ghosted on", template: "%s | Provabyte" },
+  description,
+  openGraph: { siteName: "Provabyte", type: "website", description },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = { themeColor: "#0d0d0c" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${ibmPlexMono.variable}`}>
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="en">
+      <body>
+        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-60 focus:bg-card focus:px-4 focus:py-2 focus:font-semibold">
+          Skip to content
+        </a>
+        <Navbar />
+        <div id="content" tabIndex={-1} className="flex-1 outline-none">
+          {children}
+        </div>
+        <Footer />
+      </body>
     </html>
   );
 }

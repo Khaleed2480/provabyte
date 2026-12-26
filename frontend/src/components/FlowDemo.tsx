@@ -78,11 +78,11 @@ export default function FlowDemo() {
   const progress = state.step / (STEPS.length - 1);
 
   return (
-    <div className="doc" aria-label="Example agreement">
+    <div className="doc" role="group" aria-label="Example agreement">
       <div className="doc-top">
         <span className="doc-title">Agreement #12</span>
         <span className="doc-live">
-          <span className="net">Testnet</span>
+          <span className="net">Example</span>
           <button
             type="button"
             className="ghost doc-pause"
@@ -138,7 +138,7 @@ export default function FlowDemo() {
           </div>
         )}
         {current.paid && <div className="seal">Paid</div>}
-        <p className="doc-caption" aria-live="polite">
+        <p className="doc-caption" aria-live={playing ? "off" : "polite"}>
           {current.caption}
         </p>
         {current.claim && (

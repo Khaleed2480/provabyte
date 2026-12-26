@@ -1,339 +1,178 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Navbar } from "@/components/Navbar";
-import {
-  getCurrentUser,
-  getWalletMe,
-  logout,
-  requestTestnetFaucet,
-  saveWalletMode,
-  type UserProfile,
-  type WalletInfo,
-} from "@/lib/auth";
-import {
-  connectWallet,
-  setActiveWalletMode,
-  type WalletMode,
-} from "@/lib/wallet";
+import { useState } from "react";
+import SignInGate from "@/components/SignInGate";
+import WalletMoney from "@/components/WalletMoney";
+import { EXPLORER_URL } from "@/config";
+import { logout, requestTestnetFaucet, saveWalletMode, updateAccount, type UserProfile } from "@/lib/auth";
+import { withdraw } from "@/lib/escrow";
+import { errorMessage } from "@/lib/http";
+import { clearSession, refreshSession, sessionAddress, setSessionWallet, useSession } from "@/lib/session";
+import { connectWallet, type WalletMode } from "@/lib/wallet";
 
-export default function WalletPage() {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [wallet, setWallet] = useState<WalletInfo | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+function Wallet({ user }: { user: UserProfile }) {
+  const { wallet, error: loadError } = useSession();
+  const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [actionError, setError] = useState("");
+  const address = sessionAddress(wallet) ?? "";
+  const error = actionError || loadError;
 
-  async function loadAll() {
-    setLoading(true);
-    setError("");
-    try {
-      const session = await getCurrentUser();
-      if (!session) {
-        setUser(null);
-        setWallet(null);
-        return;
-      }
-      setUser(session.user);
-      const w = await getWalletMe();
-      setWallet(w);
-      setActiveWalletMode(w.activeMode);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load wallet.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadAll();
-  }, []);
-
-  const activeAddress =
-    wallet?.activeMode === "varial" && wallet.varialPublicKey
-      ? wallet.varialPublicKey
-      : wallet?.managedPublicKey ?? "";
-
-  async function handleFaucet() {
-    setBusy(true);
+  // Every button shares one busy state, so two actions never overlap.
+  async function run(name: string, done: string, job: () => Promise<unknown>) {
+    setBusy(name);
     setError("");
     setNotice("");
     try {
+      await job();
+      setNotice(done);
+    } catch (e) {
+      setError(errorMessage(e, "That did not work. Try again."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const addFunds = () =>
+    run("faucet", "Added 100 test USDC to your wallet.", async () => {
       const res = await requestTestnetFaucet();
-      setWallet((prev) =>
-        prev ? { ...prev, balances: res.balances } : prev
-      );
-      setNotice("Added 100 test USDC to your wallet.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Top-up failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
+      if (wallet) setSessionWallet({ ...wallet, balances: res.balances });
+    });
 
-  async function handleSwitchMode(mode: WalletMode) {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      let varialKey = wallet?.varialPublicKey ?? undefined;
-      if (mode === "varial" && !varialKey) {
-        varialKey = await connectWallet();
-      }
-      const updated = await saveWalletMode({
-        mode,
-        ...(varialKey ? { varialPublicKey: varialKey } : {}),
-      });
-      setWallet(updated);
-      setActiveWalletMode(updated.activeMode);
-      setNotice(
-        mode === "varial"
-          ? "Switched signing to Varial extension."
-          : "Switched signing to your Built-In Wallet."
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not switch wallet.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const collect = () =>
+    run("collect", "Held payment collected.", async () => {
+      await withdraw(address);
+      await refreshSession();
+    });
 
-  async function handleCopy() {
-    if (!activeAddress) return;
-    await navigator.clipboard.writeText(activeAddress);
+  const switchRole = (role: "client" | "freelancer") =>
+    run("role", role === "freelancer" ? "You can now post services." : "Your account is set to hiring.", async () => {
+      await updateAccount({ role });
+      await refreshSession();
+    });
+
+  const switchMode = (mode: WalletMode) =>
+    run("mode", mode === "varial" ? "Varial now signs for you." : "The built-in wallet now signs for you.", async () => {
+      const varialPublicKey = mode === "varial" ? (wallet?.varialPublicKey ?? (await connectWallet())) : undefined;
+      setSessionWallet(await saveWalletMode({ mode, ...(varialPublicKey ? { varialPublicKey } : {}) }));
+    });
+
+  async function copy() {
+    await navigator.clipboard.writeText(address);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
 
+  const modes: [WalletMode, string, string][] = [
+    ["managed", "Built-in wallet", "One click, nothing to install. Our server holds the key."],
+    ["varial", "Varial extension", wallet?.varialPublicKey ? `Linked to ${wallet.varialPublicKey.slice(0, 4)}…${wallet.varialPublicKey.slice(-4)}` : "Use your own Stellar wallet. You hold the key."],
+  ];
+
   return (
-    <div className="min-h-screen bg-[#f7f7f5] text-[#09090b]">
-      <Navbar />
+    <>
+      <h1 className="page-title">Your wallet</h1>
+      <p className="lede">
+        Signed in as {user.displayName}, {user.role}.
+      </p>
+      {notice && <p role="status" className="notice">{notice}</p>}
+      {error && <p role="alert" className="alert">{error}</p>}
 
-      <main className="mx-auto max-w-3xl px-5 py-12 md:py-16">
-        {loading ? (
-          <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
-            Loading your wallet...
-          </div>
-        ) : !user ? (
-          <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center">
-            <h1 className="text-2xl font-bold tracking-tight">
-              Sign in to access your wallet
-            </h1>
-            <p className="mx-auto mt-2 max-w-md text-sm text-zinc-600">
-              Signing in with Google or email automatically creates your
-              built-in Stellar testnet wallet with zero setup.
+      <div className="split">
+        <div>
+          <section className="night on-dark rounded-doc p-6 md:p-8" aria-label="Balance">
+            <p className="m-0 text-night-muted">Balance</p>
+            <p className="mono mb-1 text-5xl font-semibold tracking-tight">
+              {Number(wallet?.balances.usdc ?? 0).toFixed(2)}
+              <span className="font-sans text-lg tracking-normal text-night-muted">{" test USDC"}</span>
             </p>
-            <Link
-              href="/auth"
-              className="mt-6 inline-flex rounded-xl bg-black px-6 py-3 text-sm font-semibold text-white no-underline transition hover:bg-zinc-800"
-            >
-              Sign in or create account →
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {/* Header Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="m-0 font-mono text-xs uppercase tracking-widest text-zinc-500">
-                  Signed in as {user.displayName} ({user.role})
-                </p>
-                <h1 className="mt-1 text-3xl font-bold tracking-tight">
-                  Your Wallet
-                </h1>
-              </div>
+            <p className="text-sm text-night-muted">
+              <span className="mono">{Math.floor(Number(wallet?.balances.xlm ?? 0)).toLocaleString("en")}</span> test XLM for network fees
+            </p>
+            <div className="actions mt-5">
+              <button type="button" className="btn" disabled={busy !== null} onClick={addFunds}>
+                {busy === "faucet" ? "Adding…" : "Add 100 test USDC"}
+              </button>
+              <Link href="/listings" className="btn ghost">Find talent</Link>
+            </div>
+            {wallet && !wallet.usdcTrustlineReady && <p className="mt-4 text-sm">This wallet cannot hold our test USDC yet. Add test USDC once to set it up.</p>}
+          </section>
 
+          <section className="card mt-4">
+            <h2 className="text-lg">Address</h2>
+            <p className="mono mt-2 text-sm break-all">{address}</p>
+            <div className="actions">
+              <button type="button" className="ghost" onClick={copy}>
+                {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+                {copied ? "Copied" : "Copy address"}
+              </button>
+              <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer" className="btn ghost">
+                View on explorer
+              </a>
+            </div>
+          </section>
+
+          <section className="card">
+            <h2 className="text-lg">Who signs</h2>
+            <div className="choice max-sm:grid-cols-1" role="radiogroup" aria-label="Who signs">
+              {modes.map(([mode, label, text]) => (
+                <label key={mode}>
+                  <input type="radio" name="mode" checked={wallet?.activeMode === mode} disabled={busy !== null} onChange={() => switchMode(mode)} />
+                  <span>
+                    {label}
+                    <span className="small block font-normal">{text}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside>
+          {Number(wallet?.owed ?? 0) > 0 && (
+            <section className="card explain">
+              <h2 className="text-lg">{wallet?.owed} USDC is waiting for you</h2>
+              <p>An earlier payment could not reach this wallet, so the contract kept it safe.</p>
+              <button type="button" disabled={busy !== null} onClick={collect}>Collect it</button>
+            </section>
+          )}
+          {address && <WalletMoney key={address} address={address} />}
+          <section className="card">
+            <h2 className="mb-2 text-lg">Account</h2>
+            {user.role === "freelancer" && <p><Link href={`/freelancers/${user.id}`}>View my public profile</Link></p>}
+            <div className="actions">
+              {user.role !== "arbiter" && (
+                <button type="button" className="ghost" disabled={busy !== null} onClick={() => switchRole(user.role === "client" ? "freelancer" : "client")}>
+                  {user.role === "client" ? "Switch to freelancer" : "Switch to client"}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={async () => {
-                  await logout();
-                  setUser(null);
-                  setWallet(null);
-                }}
-                className="m-0 rounded-xl border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-black transition hover:border-black hover:bg-zinc-50"
+                className="ghost"
+                disabled={busy !== null}
+                onClick={() =>
+                  run("out", "", async () => {
+                    await logout();
+                    clearSession();
+                  })
+                }
               >
                 Sign out
               </button>
             </div>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}
 
-            {notice && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
-                {notice}
-              </div>
-            )}
-
-            {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
-                {error}
-              </div>
-            )}
-
-            {/* Main Balance Card */}
-            <div className="rounded-2xl border border-black bg-[#08090c] p-7 text-white sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
-                <span className="inline-flex items-center gap-2 font-mono text-xs text-emerald-300">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  {wallet?.activeMode === "varial"
-                    ? "Varial Extension Active"
-                    : "Built-In Testnet Wallet"}
-                </span>
-
-                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] text-zinc-300">
-                  {wallet?.usdcTrustlineReady
-                    ? "✓ USDC Trustline Ready"
-                    : "Setting up trustline..."}
-                </span>
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-                <div>
-                  <p className="m-0 text-xs text-zinc-400">Available balance</p>
-                  <p className="m-0 mt-1 font-mono text-4xl font-bold tracking-tight">
-                    {Number(wallet?.balances.usdc ?? 0).toFixed(2)}{" "}
-                    <span className="text-lg font-normal text-zinc-400">
-                      USDC
-                    </span>
-                  </p>
-                  <p className="m-0 mt-2 font-mono text-xs text-zinc-400">
-                    Gas reserve: {Number(wallet?.balances.xlm ?? 0).toFixed(2)} XLM
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={handleFaucet}
-                  className="m-0 rounded-xl border-0 bg-white px-5 py-3 text-xs font-semibold text-black transition hover:bg-zinc-200 disabled:opacity-50"
-                >
-                  {busy ? "Processing..." : "+ Add 100 Test USDC"}
-                </button>
-              </div>
-
-              {/* Public Address Bar */}
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <span className="block text-[11px] text-zinc-400">
-                    Stellar Testnet Address
-                  </span>
-                  <span className="block truncate font-mono text-xs text-zinc-200">
-                    {activeAddress}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="m-0 rounded-lg border border-white/20 bg-transparent px-3 py-1.5 font-mono text-[11px] text-white transition hover:bg-white/10"
-                  >
-                    {copied ? "✓ Copied" : "Copy"}
-                  </button>
-                  {activeAddress && (
-                    <a
-                      href={`https://stellar.expert/explorer/testnet/account/${activeAddress}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-white/20 px-3 py-1.5 font-mono text-[11px] text-zinc-300 no-underline transition hover:bg-white/10 hover:text-white"
-                    >
-                      Explorer ↗
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Wallet Mode Switcher */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6">
-              <h2 className="text-base font-bold text-black">
-                Signing Method
-              </h2>
-              <p className="mt-1 text-xs text-zinc-600">
-                Use the built-in wallet for instant clicks, or switch to your
-                own Varial browser wallet anytime.
-              </p>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => handleSwitchMode("managed")}
-                  className={`m-0 rounded-xl border p-4 text-left transition ${
-                    wallet?.activeMode === "managed"
-                      ? "border-black bg-zinc-50 text-black"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:border-black hover:bg-white"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-black">
-                      Built-In Wallet
-                    </span>
-                    {wallet?.activeMode === "managed" && (
-                      <span className="font-mono text-[11px] text-emerald-600">
-                        ● active
-                      </span>
-                    )}
-                  </div>
-                  <p className="m-0 mt-1 text-xs text-zinc-500">
-                    Managed testnet account. No popups or extensions.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => handleSwitchMode("varial")}
-                  className={`m-0 rounded-xl border p-4 text-left transition ${
-                    wallet?.activeMode === "varial"
-                      ? "border-black bg-zinc-50 text-black"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:border-black hover:bg-white"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-black">
-                      Varial Extension
-                    </span>
-                    {wallet?.activeMode === "varial" && (
-                      <span className="font-mono text-[11px] text-emerald-600">
-                        ● active
-                      </span>
-                    )}
-                  </div>
-                  <p className="m-0 mt-1 text-xs text-zinc-500">
-                    {wallet?.varialPublicKey
-                      ? `Linked: ${wallet.varialPublicKey.slice(0, 6)}...${wallet.varialPublicKey.slice(-4)}`
-                      : "Connect your own Stellar wallet."}
-                  </p>
-                </button>
-              </div>
-            </div>
-
-            {/* Next Actions */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Link
-                href="/listings"
-                className="rounded-xl border border-zinc-200 bg-white p-4 text-sm font-semibold text-black no-underline transition hover:border-black"
-              >
-                Browse Services →
-              </Link>
-              <Link
-                href="/messages"
-                className="rounded-xl border border-zinc-200 bg-white p-4 text-sm font-semibold text-black no-underline transition hover:border-black"
-              >
-                Messages &amp; Offers →
-              </Link>
-              <Link
-                href="/agreements"
-                className="rounded-xl border border-zinc-200 bg-white p-4 text-sm font-semibold text-black no-underline transition hover:border-black"
-              >
-                My Agreements →
-              </Link>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+export default function WalletPage() {
+  return (
+    <main className="shell">
+      <SignInGate title="Your wallet">{(user) => <Wallet user={user} />}</SignInGate>
+    </main>
   );
 }

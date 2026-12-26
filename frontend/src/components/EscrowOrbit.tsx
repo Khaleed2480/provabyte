@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const ORBIT_RULES = [
   {
@@ -54,40 +54,40 @@ export function EscrowOrbit() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [dragAngle, setDragAngle] = useState(0);
-  const dragStartX = useRef<number | null>(null);
+  const [dragStartX, setDragStartX] = useState<number | null>(null);
 
   const count = ORBIT_RULES.length;
   const angleStep = (2 * Math.PI) / count;
 
   useEffect(() => {
-    if (paused || dragStartX.current !== null) return;
+    if (paused || dragStartX !== null) return;
     const id = setInterval(() => {
       setActive((prev) => (prev + 1) % count);
     }, 3600);
     return () => clearInterval(id);
-  }, [paused, count]);
+  }, [paused, count, dragStartX]);
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    dragStartX.current = e.clientX;
+    setDragStartX(e.clientX);
     setPaused(true);
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragStartX.current === null) return;
-    const deltaX = e.clientX - dragStartX.current;
+    if (dragStartX === null) return;
+    const deltaX = e.clientX - dragStartX;
     // Convert horizontal drag pixels into smooth orbital radians
     setDragAngle((deltaX / 240) * angleStep);
   }
 
   function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragStartX.current === null) return;
-    const deltaX = e.clientX - dragStartX.current;
+    if (dragStartX === null) return;
+    const deltaX = e.clientX - dragStartX;
     if (deltaX < -45) {
       setActive((prev) => (prev + 1) % count);
     } else if (deltaX > 45) {
       setActive((prev) => (prev - 1 + count) % count);
     }
-    dragStartX.current = null;
+    setDragStartX(null);
     setDragAngle(0);
   }
 
@@ -186,7 +186,7 @@ export function EscrowOrbit() {
                   opacity,
                   zIndex,
                   transition:
-                    dragStartX.current !== null
+                    dragStartX !== null
                       ? "none"
                       : "all 0.75s cubic-bezier(0.22, 1, 0.36, 1)",
                 }}

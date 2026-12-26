@@ -1,4 +1,6 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
+import { http } from "@/lib/http";
+
+export const CATEGORIES = ["Development", "Design", "Motion", "Writing", "Marketing", "AI & Data"];
 
 export type ListingStatus = "active" | "paused";
 
@@ -42,24 +44,6 @@ export interface ListingQuery {
   sort?: "newest" | "price_asc" | "price_desc" | "fastest";
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${res.status})`);
-  }
-
-  return res.json();
-}
-
 export async function fetchListings(
   query: ListingQuery
 ): Promise<{ listings: ServiceListing[] }> {
@@ -73,19 +57,19 @@ export async function fetchListings(
   if (query.sort) params.set("sort", query.sort);
 
   const qs = params.toString();
-  return apiFetch(`/api/listings${qs ? `?${qs}` : ""}`);
+  return http(`/api/listings${qs ? `?${qs}` : ""}`);
 }
 
 export async function fetchMyListings(): Promise<{
   listings: ServiceListing[];
 }> {
-  return apiFetch("/api/listings/mine");
+  return http("/api/listings/mine");
 }
 
 export async function fetchListingById(
   id: string
 ): Promise<{ listing: ServiceListing }> {
-  return apiFetch(`/api/listings/${encodeURIComponent(id)}`);
+  return http(`/api/listings/${encodeURIComponent(id)}`);
 }
 
 export async function createListing(payload: {
@@ -96,10 +80,7 @@ export async function createListing(payload: {
   deliveryDays: number;
   sampleLinks: string[];
 }): Promise<{ listing: ServiceListing }> {
-  return apiFetch("/api/listings", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return http("/api/listings", "POST", payload);
 }
 
 export async function updateListing(
@@ -114,22 +95,17 @@ export async function updateListing(
     status: ListingStatus;
   }>
 ): Promise<{ listing: ServiceListing }> {
-  return apiFetch(`/api/listings/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+  return http(`/api/listings/${encodeURIComponent(id)}`, "PATCH", payload);
 }
 
 export async function deleteListing(id: string): Promise<void> {
-  await apiFetch(`/api/listings/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-  });
+  await http(`/api/listings/${encodeURIComponent(id)}`, "DELETE");
 }
 
 export async function fetchFreelancerProfile(
   id: string
 ): Promise<{ profile: FreelancerProfile }> {
-  return apiFetch(`/api/freelancers/${encodeURIComponent(id)}`);
+  return http(`/api/freelancers/${encodeURIComponent(id)}`);
 }
 
 export async function updateMyProfile(payload: {
@@ -140,17 +116,11 @@ export async function updateMyProfile(payload: {
   skills: string[];
   portfolioLinks: string[];
 }): Promise<{ profile: FreelancerProfile }> {
-  return apiFetch("/api/freelancers/me", {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+  return http("/api/freelancers/me", "PATCH", payload);
 }
 
 export async function startConversationFromListing(
   listingId: string
 ): Promise<{ conversationId: string }> {
-  return apiFetch("/api/conversations", {
-    method: "POST",
-    body: JSON.stringify({ listingId }),
-  });
+  return http("/api/conversations", "POST", { listingId });
 }

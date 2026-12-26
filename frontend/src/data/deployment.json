@@ -1,0 +1,18 @@
+{
+  "network": "testnet",
+  "deployedAt": "2026-12-25T17:59:55.735Z",
+  "escrow": "CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6",
+  "escrowWasmHash": "123d098c511a1485e3ff3ed5996121d93e3f0e76076dab1c20915b2d28747ad3",
+  "arbiterWindowSeconds": 172800,
+  "usdc": {
+    "contract": "CDSITRIXNMFSYHYMW4AGWNLDOZSB2QQI3UZFYV7U26BWGXSB5H26PNXP",
+    "issuer": "GDY3RTJZMHLVLRF7YWBRYOITPJB7V6MF34JBTNA6SXMEPAAVEZX4GQT3",
+    "note": "Test asset issued by us, not Circle USDC"
+  },
+  "transactions": {
+    "issue": "ac2cda9b7a24278e14c0e3e28d50822ee55b236ed6ffe201722a6a143567ad07",
+    "tokenContract": "3d77949a302790bebe2b982eac4fcd86503cfe21d00242894951d70df5ef6426",
+    "upload": "29f8d98f2b1b246559e545af49233673994f471ab0fc57eb989113f7618929f4",
+    "deploy": "6c9cbbd89ac63940c40a9473d231c5bc4c01388bb5302f54edd3a1aa691a878c"
+  }
+}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import FuseTimer from "@/components/FuseTimer";
+import Money from "@/components/Money";
 import StatusChip from "@/components/StatusChip";
-import { sha256Hex } from "@/lib/escrow";
+import DeliveryForm from "@/components/agreement/DeliveryForm";
+import DisputePanel from "@/components/agreement/DisputePanel";
 import { useNow } from "@/lib/time";
-import type { ActionExtra, ActionName, Agreement } from "@/types";
+import type { ActionExtra, ActionName, Agreement, Milestone } from "@/types";
 
 type Props = {
   agreement: Agreement;
@@ -14,18 +15,27 @@ type Props = {
   onAction: (action: ActionName, extra?: ActionExtra) => void;
 };
 
+function Outcome({ milestone: m }: { milestone: Milestone }) {
+  if (m.status === "Released") {
+    const full = m.paid === m.amount;
+    return (
+      <div className="flex items-center gap-4">
+        <div className="seal">{full ? "Paid" : "Split"}</div>
+        <p className="m-0">
+          Freelancer received <b className="mono">{m.paid}</b> of {m.amount} USDC.{!full && " The rest went back to the client."}
+        </p>
+      </div>
+    );
+  }
+  if (m.status === "Refunded") return <p>Returned to the client in full.</p>;
+  return null;
+}
+
 export default function MilestoneBoard({ agreement, wallet, busy, onAction }: Props) {
   const now = useNow();
-  const [hashes, setHashes] = useState<Record<number, string>>({});
-
   const isClient = wallet === agreement.client;
   const isFreelancer = wallet === agreement.freelancer;
-
-  async function pickFile(index: number, file: File | undefined) {
-    if (!file) return;
-    const hash = await sha256Hex(file);
-    setHashes((h) => ({ ...h, [index]: hash }));
-  }
+  const funded = agreement.status === "Funded";
 
   return (
     <section>
@@ -37,21 +47,35 @@ export default function MilestoneBoard({ agreement, wallet, busy, onAction }: Pr
                 <strong>Your move.</strong> Deposit the full amount so the freelancer can start. The money is locked in the
                 contract; neither side can take it early.
               </p>
-              <button disabled={busy} onClick={() => onAction("fund")}>
-                Fund {agreement.total} USDC
-              </button>
+              <div className="actions">
+                <button disabled={busy} onClick={() => onAction("fund")}>
+                  Accept and fund {agreement.total} USDC
+                </button>
+                <button className="ghost" disabled={busy} onClick={() => onAction("cancel")}>
+                  Decline
+                </button>
+              </div>
             </>
           ) : (
-            <p>Waiting for the client to fund this agreement.</p>
+            <>
+              <p>Waiting for the client to fund this agreement.</p>
+              {isFreelancer && (
+                <button className="ghost" disabled={busy} onClick={() => onAction("cancel")}>
+                  Withdraw this offer
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
+      {agreement.status === "Cancelled" && <p className="empty">This offer was cancelled before any money moved.</p>}
 
-      <h2 className="section-title">Milestones</h2>
+      <h2 className={`section-title ${funded ? "mt-0" : ""}`}>Milestones</h2>
 
       {agreement.milestones.map((m) => {
-        const reviewEnds = m.submittedAt !== null ? m.submittedAt + m.reviewWindow : null;
-        const funded = agreement.status === "Funded";
+        const at = { milestoneIndex: m.index };
+        const reviewEnds = m.submittedAt !== null ? m.submittedAt + m.reviewWindow : 0;
+        const inReview = funded && m.status === "Submitted" && now < reviewEnds;
 
         return (
           <article key={m.index} className="card">
@@ -61,57 +85,58 @@ export default function MilestoneBoard({ agreement, wallet, busy, onAction }: Pr
               </h3>
               <StatusChip status={m.status} />
             </div>
-            <p className="amount mono">{m.amount} USDC</p>
+            {m.description && <p>{m.description}</p>}
+            <p className="text-xl"><Money amount={m.amount} /></p>
+            <Outcome milestone={m} />
 
-            {m.status === "Released" && <div className="seal">Paid</div>}
+            {funded && m.status === "Pending" && <FuseTimer label="Delivery deadline" target={m.deliveryDeadline} />}
+            {m.status === "Submitted" && <FuseTimer label="Review ends" target={reviewEnds} />}
 
-            {m.status === "Pending" && <FuseTimer label="Delivery deadline" target={m.deliveryDeadline} />}
-            {m.status === "Submitted" && reviewEnds !== null && <FuseTimer label="Review ends" target={reviewEnds} />}
+            {m.delivery && (m.delivery.link || m.delivery.note) && (
+              <div className="notice">
+                {m.delivery.note && <p>{m.delivery.note}</p>}
+                {m.delivery.link && (
+                  <a href={m.delivery.link} target="_blank" rel="noreferrer nofollow">
+                    Open the delivery
+                  </a>
+                )}
+              </div>
+            )}
             {m.deliverableHash && (
-              <p className="hash">
-                File fingerprint: <code>{m.deliverableHash}</code>
-              </p>
+              <details>
+                <summary>File fingerprint</summary>
+                <p className="hash mono mt-2">{m.deliverableHash}</p>
+              </details>
             )}
 
             {funded && m.status === "Pending" && isFreelancer && now < m.deliveryDeadline && (
-              <div>
-                <label>
-                  Choose the file you are delivering
-                  <input type="file" onChange={(e) => pickFile(m.index, e.target.files?.[0])} />
-                </label>
-                <button
-                  disabled={busy || !hashes[m.index]}
-                  onClick={() => onAction("submit", { milestoneIndex: m.index, deliverableHash: hashes[m.index] })}
-                >
-                  Submit delivery
-                </button>
-              </div>
+              <DeliveryForm busy={busy} onSubmit={(extra) => onAction("submit", { ...at, ...extra })} />
             )}
-
+            <div className="actions empty:hidden">
             {funded && m.status === "Pending" && isClient && now >= m.deliveryDeadline && (
-              <button disabled={busy} onClick={() => onAction("refund", { milestoneIndex: m.index })}>
+              <button disabled={busy} onClick={() => onAction("refund", at)}>
                 Refund this milestone
               </button>
             )}
-
-            {funded && m.status === "Submitted" && reviewEnds !== null && isClient && now < reviewEnds && (
-              <div>
-                <button disabled={busy} onClick={() => onAction("approve", { milestoneIndex: m.index })}>
-                  Approve and release
-                </button>
-                <button className="danger" disabled={busy} onClick={() => onAction("dispute", { milestoneIndex: m.index })}>
-                  Dispute
-                </button>
-              </div>
-            )}
-
-            {funded && m.status === "Submitted" && reviewEnds !== null && isFreelancer && now >= reviewEnds && (
-              <button disabled={busy} onClick={() => onAction("claim-silence", { milestoneIndex: m.index })}>
-                Claim payment (the review window passed)
+            {funded && m.status === "Submitted" && isClient && (
+              <button disabled={busy} onClick={() => onAction("approve", at)}>
+                Approve and release
               </button>
             )}
-
-            {m.status === "Disputed" && <p>Frozen. Waiting for the arbiter to decide.</p>}
+            {inReview && (isClient || isFreelancer) && (
+              <button className="danger" disabled={busy} onClick={() => onAction("dispute", at)}>
+                Dispute
+              </button>
+            )}
+            {funded && m.status === "Submitted" && isFreelancer && !inReview && (
+              <button disabled={busy} onClick={() => onAction("claim-silence", at)}>
+                Claim payment
+              </button>
+            )}
+            </div>
+            {funded && m.status === "Disputed" && (
+              <DisputePanel agreement={agreement} milestone={m} wallet={wallet} now={now} busy={busy} onAction={onAction} />
+            )}
           </article>
         );
       })}

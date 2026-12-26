@@ -3,301 +3,144 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Navbar } from "@/components/Navbar";
-import { getCurrentUser, type UserProfile } from "@/lib/auth";
-import {
-  fetchFreelancerProfile,
-  updateMyProfile,
-  type FreelancerProfile,
-} from "@/lib/marketplace";
+import { initials, ListingGrid } from "@/components/market/ListingCard";
+import { errorMessage } from "@/lib/http";
+import { fetchFreelancerProfile, updateMyProfile, type FreelancerProfile } from "@/lib/marketplace";
+import { useSession } from "@/lib/session";
 
-function FreelancerProfileInner() {
-  const { id } = useParams<{ id: string }>();
+type EditorProps = { profile: FreelancerProfile; onSaved: (p: FreelancerProfile) => void; onCancel: () => void };
 
-  const [profile, setProfile] = useState<FreelancerProfile | null>(null);
-  const [viewer, setViewer] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
+function ProfileEditor({ profile, onSaved, onCancel }: EditorProps) {
+  const [form, setForm] = useState({
+    headline: profile.headline,
+    bio: profile.bio,
+    skills: profile.skills.join(", "),
+    links: profile.portfolioLinks.join("\n"),
+  });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const list = (text: string, by: RegExp) => text.split(by).map((s) => s.trim()).filter(Boolean);
 
-  const [headline, setHeadline] = useState("");
-  const [bio, setBio] = useState("");
-  const [skillsText, setSkillsText] = useState("");
-  const [linksText, setLinksText] = useState("");
-
-  useEffect(() => {
-    if (!id) return;
-    async function load() {
-      setLoading(true);
-      setError("");
-      try {
-        const [profRes, session] = await Promise.all([
-          fetchFreelancerProfile(id),
-          getCurrentUser(),
-        ]);
-        const p = profRes.profile;
-        setProfile(p);
-        setViewer(session?.user ?? null);
-
-        setHeadline(p.headline);
-        setBio(p.bio);
-        setSkillsText(p.skills.join(", "));
-        setLinksText(p.portfolioLinks.join("\n"));
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Could not load freelancer."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [id]);
-
-  const isOwner = Boolean(viewer && profile && viewer.id === profile.id);
-
-  async function handleSaveProfile(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError("");
+    setError(null);
     try {
-      const skills = skillsText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const portfolioLinks = linksText
-        .split(/[\n,]+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const res = await updateMyProfile({
-        headline: headline.trim(),
-        bio: bio.trim(),
-        skills,
-        portfolioLinks,
+      const { profile: saved } = await updateMyProfile({
+        headline: form.headline.trim(),
+        bio: form.bio.trim(),
+        skills: list(form.skills, /,/),
+        portfolioLinks: list(form.links, /[\n,]+/),
       });
-      setProfile(res.profile);
-      setEditing(false);
+      onSaved(saved);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save profile.");
-    } finally {
+      setError(errorMessage(err, "Your profile was not saved."));
       setSaving(false);
     }
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-10 md:py-14">
-      {loading ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-12 text-center text-sm text-zinc-500">
-          Loading profile...
-        </div>
-      ) : !profile ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center text-sm font-semibold text-rose-700">
-          {error || "Freelancer not found."}
-        </div>
-      ) : (
-        <div className="space-y-8">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-7 sm:p-9">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black text-xl font-bold text-white">
-                  {profile.displayName.slice(0, 2).toUpperCase()}
-                </span>
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
-                    {profile.displayName}
-                  </h1>
-                  <p className="mt-1 text-sm text-zinc-600">
-                    {profile.headline || "Freelancer on Provabyte"}
-                  </p>
-                </div>
-              </div>
-
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={() => setEditing((v) => !v)}
-                  className="m-0 rounded-xl border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-black hover:border-black hover:bg-zinc-50"
-                >
-                  {editing ? "Cancel edit" : "Edit profile"}
-                </button>
-              )}
-            </div>
-
-            {error && (
-              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
-                {error}
-              </div>
-            )}
-
-            {editing ? (
-              <form
-                onSubmit={handleSaveProfile}
-                className="mt-6 space-y-4 border-t border-zinc-100 pt-6"
-              >
-                <div>
-                  <label className="m-0 block text-xs font-semibold text-zinc-700">
-                    Headline
-                  </label>
-                  <input
-                    type="text"
-                    value={headline}
-                    onChange={(e) => setHeadline(e.target.value)}
-                    placeholder="e.g. Full-Stack TypeScript & Soroban Developer"
-                    className="mt-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="m-0 block text-xs font-semibold text-zinc-700">
-                    Bio
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder="Tell clients what you specialize in..."
-                    className="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-black"
-                  />
-                </div>
-                <div>
-                  <label className="m-0 block text-xs font-semibold text-zinc-700">
-                    Skills (comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={skillsText}
-                    onChange={(e) => setSkillsText(e.target.value)}
-                    placeholder="Next.js, TypeScript, Figma, Stellar"
-                    className="mt-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="m-0 block text-xs font-semibold text-zinc-700">
-                    Portfolio links (one URL per line)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={linksText}
-                    onChange={(e) => setLinksText(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-xs text-black"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="m-0 rounded-xl border-0 bg-black px-5 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800"
-                >
-                  {saving ? "Saving..." : "Save profile"}
-                </button>
-              </form>
-            ) : (
-              <div className="mt-6 space-y-5 border-t border-zinc-100 pt-6">
-                {profile.bio && (
-                  <p className="m-0 text-sm leading-relaxed text-zinc-700">
-                    {profile.bio}
-                  </p>
-                )}
-
-                {profile.skills.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {profile.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-full border border-zinc-200 bg-[#f7f7f5] px-3 py-1 text-xs font-medium text-zinc-800"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {profile.portfolioLinks.length > 0 && (
-                  <div className="flex flex-wrap gap-4">
-                    {profile.portfolioLinks.map((url) => (
-                      <a
-                        key={url}
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-mono text-xs text-zinc-700 underline hover:text-black"
-                      >
-                        {url} ↗
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-black">
-                Services ({profile.listings.length})
-              </h2>
-              {isOwner && (
-                <Link
-                  href="/listings/new"
-                  className="rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white no-underline hover:bg-zinc-800"
-                >
-                  + Post a Service
-                </Link>
-              )}
-            </div>
-
-            {profile.listings.length === 0 ? (
-              <div className="mt-4 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
-                No active services posted yet.
-              </div>
-            ) : (
-              <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {profile.listings.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/listings/${item.id}`}
-                    className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-black"
-                  >
-                    <div>
-                      <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-700">
-                        {item.category}
-                      </span>
-                      <h3 className="mt-3 text-base font-bold text-black">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-3">
-                      <span className="font-mono text-xs text-zinc-500">
-                        {item.deliveryDays}d delivery
-                      </span>
-                      <span className="font-mono text-sm font-bold text-black">
-                        ${item.startingPriceUsdc}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </main>
+    <form onSubmit={handleSave} className="card mt-6">
+      <label>
+        Headline
+        <input value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} placeholder="Full-stack developer for small teams" />
+      </label>
+      <label>
+        Bio
+        <textarea rows={4} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="What you do best, and for whom" />
+      </label>
+      <label>
+        Skills, separated by commas
+        <input value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} placeholder="Next.js, Figma, Rust" />
+      </label>
+      <label>
+        Portfolio, one link per line
+        <textarea rows={3} value={form.links} onChange={(e) => setForm({ ...form, links: e.target.value })} placeholder="https://" />
+      </label>
+      {error && <p role="alert" className="alert">{error}</p>}
+      <div className="actions">
+        <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+        <button type="button" className="ghost" disabled={saving} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
   );
 }
 
-export default function FreelancerProfilePage() {
+function Profile() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useSession();
+  const [profile, setProfile] = useState<FreelancerProfile | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchFreelancerProfile(id)
+      .then((res) => setProfile(res.profile))
+      .catch((e) => setError(errorMessage(e, "This profile could not load.")));
+  }, [id]);
+
+  if (!profile) return error ? <p role="alert" className="alert">{error}</p> : <div className="skeleton min-h-80" role="status" aria-label="Loading" />;
+  const isOwner = user?.id === profile.id;
+  const blank = !profile.bio && profile.skills.length === 0 && profile.portfolioLinks.length === 0;
+
   return (
-    <div className="min-h-screen bg-[#f7f7f5] text-[#09090b]">
-      <Navbar />
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-5xl px-5 py-14 text-center text-sm text-zinc-500">
-            Loading profile...
-          </div>
-        }
-      >
-        <FreelancerProfileInner />
+    <>
+      <div className="flex flex-wrap items-center gap-5">
+        <span className="avatar h-18 w-18 text-2xl" aria-hidden="true">{initials(profile.displayName)}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="page-title mb-1 wrap-anywhere">{profile.displayName}</h1>
+          <p className="m-0 text-muted">{profile.headline || "Freelancer on Provabyte"}</p>
+        </div>
+        {isOwner && !editing && (
+          <button type="button" className="ghost" onClick={() => setEditing(true)}>Edit profile</button>
+        )}
+      </div>
+
+      {editing ? (
+        <ProfileEditor
+          profile={profile}
+          onCancel={() => setEditing(false)}
+          onSaved={(p) => {
+            setProfile(p);
+            setEditing(false);
+          }}
+        />
+      ) : (
+        <div className="mt-6">
+          {isOwner && blank && <p className="notice">Your profile is empty. A short bio and a few skills help clients choose you.</p>}
+          {profile.bio && <p className="max-w-[65ch] text-lg whitespace-pre-line wrap-anywhere">{profile.bio}</p>}
+          {profile.skills.length > 0 && (
+            <ul className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0" aria-label="Skills">
+              {profile.skills.map((s) => <li key={s} className="chip">{s}</li>)}
+            </ul>
+          )}
+          {profile.portfolioLinks.length > 0 && (
+            <ul className="m-0 mt-4 list-none p-0" aria-label="Portfolio">
+              {profile.portfolioLinks.map((url) => (
+                <li key={url} className="py-1.5">
+                  <a href={url} target="_blank" rel="noreferrer nofollow" className="wrap-anywhere">{url.replace(/^https?:\/\//, "")}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <div className="mt-10 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl">Services</h2>
+        {isOwner && <Link href="/listings/new" className="btn ghost">Post a service</Link>}
+      </div>
+      {profile.listings.length === 0 ? <p className="empty">No services posted yet.</p> : <ListingGrid listings={profile.listings} />}
+    </>
+  );
+}
+
+export default function FreelancerPage() {
+  return (
+    <main className="shell">
+      <Suspense>
+        <Profile />
       </Suspense>
-    </div>
+    </main>
   );
 }

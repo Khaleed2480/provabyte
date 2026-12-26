@@ -5,11 +5,11 @@ import {
   signTransaction,
 } from "@stellar/freighter-api";
 import { NETWORK_PASSPHRASE } from "@/config";
+import { http } from "@/lib/http";
 
 export type WalletMode = "managed" | "varial";
 
 const WALLET_MODE_KEY = "provabyte_wallet_mode";
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 // Varial/Freighter returns { error } objects instead of throwing, so unwrap them here.
 function errorText(e: unknown): string {
@@ -96,21 +96,7 @@ export async function signXdr(xdr: string, address?: string): Promise<string> {
     return await signWithVarial(xdr, address);
   }
 
-  // In-app managed wallet: backend verifies user session & signs the testnet XDR
-  const res = await fetch(`${API_BASE}/api/wallet/sign`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ xdr, address }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(
-      err.message || "Failed to sign transaction with in-app wallet."
-    );
-  }
-
-  const data: { signedXdr: string } = await res.json();
-  return data.signedXdr;
+  // Built-in wallet: the API checks the transaction is one of ours before signing.
+  const { signedXdr } = await http<{ signedXdr: string }>("/api/wallet/sign", "POST", { xdr });
+  return signedXdr;
 }

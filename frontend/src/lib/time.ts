@@ -21,5 +21,13 @@ export function formatCountdown(seconds: number): string {
 }
 
 export function formatDate(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleString();
+  return new Date(seconds * 1000).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+// 7200 -> "2 hours", 432000 -> "5 days"
+export function formatDuration(seconds: number): string {
+  const [size, unit] =
+    seconds % 86400 === 0 ? [86400, "day"] : seconds % 3600 === 0 ? [3600, "hour"] : [60, "minute"];
+  const n = Math.round(seconds / Number(size));
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
 }
