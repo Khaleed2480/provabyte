@@ -6,9 +6,11 @@ import type { Ctx } from "../src/context.ts";
 import { openDb } from "../src/db/index.ts";
 import type { Stellar } from "../src/stellar/client.ts";
 import type { EscrowApi } from "../src/stellar/escrow.ts";
+import { passkeyWalletAddress } from "../src/stellar/passkey-wallet.ts";
 
 export const ESCROW = "CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6";
 export const USDC = "CDSITRIXNMFSYHYMW4AGWNLDOZSB2QQI3UZFYV7U26BWGXSB5H26PNXP";
+const DEPLOYER = Keypair.random().publicKey();
 export const ORIGIN = "http://localhost:3000";
 
 export const config = loadConfig({
@@ -43,6 +45,12 @@ export function fakeStellar() {
       calls.push("trust");
       if (net.down) throw new Error("horizon is down");
       accounts.get(Keypair.fromSecret(secret).publicKey())!.hasTrustline = true;
+    },
+    passkeyAddress: (credentialId: string) => passkeyWalletAddress(credentialId, DEPLOYER),
+    async deployPasskeyWallet(credentialId: string) {
+      calls.push("deploy");
+      if (net.down) throw new Error("rpc is down");
+      accounts.set(passkeyWalletAddress(credentialId, DEPLOYER), { hasTrustline: true, usdc: 0 });
     },
     async sendTestUsdc(to: string, amount: number) {
       calls.push("send");

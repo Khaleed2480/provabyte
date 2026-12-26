@@ -81,7 +81,8 @@ export function marketplaceRoutes(app: FastifyInstance, ctx: Ctx) {
       `SELECT u.id, u.display_name, p.avatar_url, p.headline, p.bio, p.skills, p.portfolio_links, p.updated_at
        FROM users u LEFT JOIN freelancer_profiles p ON p.user_id = u.id
        WHERE u.id = $1 AND (u.role = 'freelancer' OR u.id = $2
-         OR EXISTS (SELECT 1 FROM listings l WHERE l.freelancer_id = u.id))`,
+         OR EXISTS (SELECT 1 FROM listings l WHERE l.freelancer_id = u.id)
+         OR EXISTS (SELECT 1 FROM proposals r WHERE r.freelancer_id = u.id))`,
       [id, viewerId ?? null],
     );
     if (!row) throw notFound("That freelancer does not exist.");

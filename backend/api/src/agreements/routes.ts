@@ -8,10 +8,12 @@ import { badRequest, conflict, forbidden, notFound } from "../errors.ts";
 import { parseAmount } from "../stellar/amounts.ts";
 import type { EscrowCall, MilestoneTerms } from "../stellar/escrow.ts";
 import { activeAddress, ensureWallet } from "../wallet/provision.ts";
-import { prepareTx, submitTx } from "./transactions.ts";
+import { prepareTx, submitPasskeyTx, submitTx } from "./transactions.ts";
 import { agreementsWhere, describeAgreement } from "./views.ts";
 
-const address = z.string().refine(StrKey.isValidEd25519PublicKey, "That is not a valid Stellar address.");
+const address = z
+  .string()
+  .refine((v) => StrKey.isValidEd25519PublicKey(v) || StrKey.isValidContract(v), "That is not a valid Stellar address.");
 const amount = z.string().transform((text, c) => {
   const value = parseAmount(text);
   if (value === null) c.addIssue({ code: "custom", message: "Enter an amount with up to 7 decimals." });
@@ -79,8 +81,13 @@ export function agreementRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   app.post("/api/transactions/submit", limited, async (req) => {
-    const { signedXdr } = z.object({ signedXdr: z.string().min(1).max(100_000) }).parse(req.body);
-    return submitTx(ctx, signedXdr);
+    const b = z
+      .union([
+        z.object({ signedXdr: z.string().min(1).max(100_000) }),
+        z.object({ id: z.string().regex(/^[0-9a-f]{64}$/), signedAuth: z.string().min(1).max(100_000) }),
+      ])
+      .parse(req.body);
+    return "id" in b ? submitPasskeyTx(ctx, b.id, b.signedAuth) : submitTx(ctx, b.signedXdr);
   });
 
   app.get("/api/agreements", limited, async (req) => {

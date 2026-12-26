@@ -1,8 +1,11 @@
 import {
-  Account, Address, BASE_FEE, Contract, Keypair, Networks, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
+  Account, Address, BASE_FEE, Contract, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
+  hash as hashOf,
 } from "@stellar/stellar-sdk";
 import type { Config } from "../config.ts";
 import { ApiError, badRequest, conflict, upstream } from "../errors.ts";
+import { credentialsOf, isSmartWallet } from "./smart-auth.ts";
+import type { SponsorPool } from "./sponsor.ts";
 
 export type AgreementStatus = "Draft" | "Funded" | "Cancelled";
 export type MilestoneStatus = "Pending" | "Submitted" | "Disputed" | "Released" | "Refunded";
@@ -48,7 +51,17 @@ export type EscrowCall =
   | { fn: "dispute" | "expire_dispute"; caller: string; id: number; index: number }
   | { fn: "agree_split"; caller: string; id: number; index: number; toFreelancer: bigint }
   | { fn: "resolve"; id: number; index: number; toFreelancer: bigint }
-  | { fn: "withdraw"; who: string };
+  | { fn: "withdraw"; who: string }
+  // The only call that is not on the escrow: a plain payment on the test USDC contract.
+  | { fn: "transfer"; from: string; to: string; amount: bigint };
+
+/** What a passkey wallet has to approve: one call, and the permission that covers it. */
+export interface PasskeyRequest {
+  id: string;
+  invocation: string;
+  auth: string;
+  latestLedger: number;
+}
 
 export type TxOutcome =
   | { status: "pending" }
@@ -57,6 +70,8 @@ export type TxOutcome =
 
 export interface EscrowApi {
   prepare(source: string, call: EscrowCall): Promise<{ xdr: string; hash: string }>;
+  preparePasskey(source: string, call: EscrowCall): Promise<PasskeyRequest>;
+  sendPasskey(invocation: string, signedAuth: string, beforeSend: (hash: string) => Promise<void>): Promise<void>;
   send(signedXdr: string): Promise<void>;
   outcome(hash: string, attempts?: number): Promise<TxOutcome>;
   count(): Promise<number>;
@@ -90,6 +105,10 @@ const REASONS: Record<number, string> = {
 export function explainFailure(text: string): ApiError {
   const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1]);
   if (REASONS[code]) return conflict(REASONS[code], `Contract${code}`);
+  if (/resulting balance is not within the allowed range|balance is not sufficient/i.test(text)) {
+    return conflict("There is not enough test USDC in this wallet.", "InsufficientBalance");
+  }
+  if (/trustline entry is missing/i.test(text)) return badRequest("That address cannot receive our test USDC yet.", "NoTrustline");
   if (/Auth/.test(text)) return badRequest("This wallet is not allowed to do that.", "NotAllowed");
   return badRequest("The contract refused this action.", "ContractRefused");
 }
@@ -141,6 +160,8 @@ function argsOf(call: EscrowCall): xdr.ScVal[] {
       return [u32(call.id), u32(call.index), i128(call.toFreelancer)];
     case "withdraw":
       return [addr(call.who)];
+    case "transfer":
+      return [addr(call.from), addr(call.to), i128(call.amount)];
   }
 }
 
@@ -178,15 +199,16 @@ const isFinal = (a: ChainAgreement) =>
   a.status === "Cancelled" ||
   (a.status === "Funded" && a.milestones.every((m) => m.status === "Released" || m.status === "Refunded"));
 
-export function escrowClient(config: Config): EscrowApi {
-  const server = new rpc.Server(config.STELLAR_SOROBAN_RPC_URL);
+export function escrowClient(config: Config, server: rpc.Server, sponsor: SponsorPool): EscrowApi {
   const contract = new Contract(config.PROVABYTE_ESCROW_CONTRACT_ID);
   const reader = Keypair.fromSecret(config.TESTNET_TREASURY_SECRET).publicKey();
   const finished = new Map<number, ChainAgreement>();
 
-  const build = (source: Account, fn: string, args: xdr.ScVal[]) =>
+  const usdc = new Contract(config.TESTNET_USDC_CONTRACT_ID);
+
+  const build = (source: Account, fn: string, args: xdr.ScVal[], target = contract) =>
     new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
-      .addOperation(contract.call(fn, ...args))
+      .addOperation(target.call(fn, ...args))
       .setTimeout(300)
       .build();
 
@@ -221,11 +243,40 @@ export function escrowClient(config: Config): EscrowApi {
         const account = await server.getAccount(source).catch(() => {
           throw badRequest("This wallet does not exist on testnet yet. Fund it with test XLM first.", "NoAccount");
         });
-        const tx = build(account, call.fn, argsOf(call));
+        const tx = build(account, call.fn, argsOf(call), call.fn === "transfer" ? usdc : contract);
         const sim = await server.simulateTransaction(tx);
         if (rpc.Api.isSimulationError(sim)) throw explainFailure(sim.error);
         const ready = rpc.assembleTransaction(tx, sim).build();
         return { xdr: ready.toXDR(), hash: Buffer.from(ready.hash()).toString("hex") };
+      }),
+
+    preparePasskey: (source, call) =>
+      guard(async () => {
+        // The reader is never charged: this transaction is only simulated.
+        const tx = build(new Account(reader, "0"), call.fn, argsOf(call), call.fn === "transfer" ? usdc : contract);
+        const sim = await server.simulateTransaction(tx);
+        if (rpc.Api.isSimulationError(sim)) throw explainFailure(sim.error);
+        const [auth, ...more] = sim.result?.auth ?? [];
+        const signer = auth && isSmartWallet(auth) ? Address.fromScAddress(credentialsOf(auth).address).toString() : null;
+        if (!auth || more.length > 0 || signer !== source) throw badRequest("This wallet is not allowed to do that.", "NotAllowed");
+        const [op] = tx.operations;
+        if (op?.type !== "invokeHostFunction") throw new Error("not a contract call");
+        return {
+          // Each permission carries its own random nonce, so the id never repeats.
+          id: Buffer.from(hashOf(auth.toXdr())).toString("hex"),
+          invocation: op.func.toXdr("base64"),
+          auth: auth.toXdr("base64"),
+          latestLedger: sim.latestLedger,
+        };
+      }),
+
+    sendPasskey: (invocation, signedAuth, beforeSend) =>
+      guard(async () => {
+        const operation = Operation.invokeHostFunction({
+          func: xdr.HostFunction.fromXdr(invocation, "base64"),
+          auth: [xdr.SorobanAuthorizationEntry.fromXdr(signedAuth, "base64")],
+        });
+        await sponsor.submit(operation, { explain: explainFailure, beforeSend });
       }),
 
     send: (signedXdr) =>

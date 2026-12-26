@@ -1,3 +1,4 @@
+import { rpc } from "@stellar/stellar-sdk";
 import { sweepTxs } from "./agreements/transactions.ts";
 import { buildApp } from "./app.ts";
 import { ensureArbiter } from "./auth/arbiter.ts";
@@ -6,13 +7,16 @@ import type { Ctx } from "./context.ts";
 import { openDb } from "./db/index.ts";
 import { stellarClient } from "./stellar/client.ts";
 import { escrowClient } from "./stellar/escrow.ts";
+import { sponsorPool } from "./stellar/sponsor.ts";
 
 const config = loadConfig();
+const soroban = new rpc.Server(config.STELLAR_SOROBAN_RPC_URL);
+const sponsor = sponsorPool(soroban, config.TESTNET_TREASURY_SECRET);
 const ctx: Ctx = {
   config,
   db: await openDb(config.DATABASE_URL),
-  stellar: stellarClient(config),
-  escrow: escrowClient(config),
+  stellar: stellarClient(config, soroban, sponsor),
+  escrow: escrowClient(config, soroban, sponsor),
 };
 const app = await buildApp(ctx, { logger: true });
 await app.listen({ port: config.PORT, host: "0.0.0.0" });

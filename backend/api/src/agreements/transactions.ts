@@ -2,7 +2,8 @@ import type { Ctx } from "../context.ts";
 import { badRequest, conflict, upstream } from "../errors.ts";
 import { withLock } from "../mutex.ts";
 import type { EscrowCall } from "../stellar/escrow.ts";
-import { TransactionBuilder, Networks } from "@stellar/stellar-sdk";
+import { assertSamePermission } from "../stellar/smart-auth.ts";
+import { Networks, StrKey, TransactionBuilder, xdr as Xdr } from "@stellar/stellar-sdk";
 
 // Off-chain details that belong to a transaction, applied only once it succeeds.
 export interface TxContext {
@@ -18,6 +19,15 @@ export async function prepareTx(
   ctx: Ctx,
   input: { source: string; action: string; call: EscrowCall; agreementId?: number; index?: number; context?: TxContext },
 ) {
+  if (StrKey.isValidContract(input.source)) {
+    const { id, invocation, auth, latestLedger } = await ctx.escrow.preparePasskey(input.source, input.call);
+    await ctx.db.query(
+      `INSERT INTO transactions (hash, action, address, agreement_id, milestone_index, context, invocation, auth)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [id, input.action, input.source, input.agreementId ?? null, input.index ?? null, JSON.stringify(input.context ?? {}), invocation, auth],
+    );
+    return { id, auth, latestLedger };
+  }
   const { xdr, hash } = await ctx.escrow.prepare(input.source, input.call);
   await ctx.db.query(
     `INSERT INTO transactions (hash, action, address, agreement_id, milestone_index, context)
@@ -107,6 +117,32 @@ export async function submitTx(ctx: Ctx, signedXdr: string) {
     await ctx.db.query("UPDATE transactions SET status = 'sent' WHERE hash = $1 AND status = 'prepared'", [hash]);
   }
   return settleTx(ctx, hash, 40);
+}
+
+/** A passkey wallet hands back a signed permission; we wrap it in a transaction and pay the fee. */
+export async function submitPasskeyTx(ctx: Ctx, id: string, signedAuth: string) {
+  const [row] = await ctx.db.query("SELECT invocation, auth, status FROM transactions WHERE hash = $1", [id]);
+  if (!row?.invocation) throw badRequest("Provabyte did not prepare this transaction.");
+  if (row.status !== "prepared") throw conflict("This was already sent. Refresh the page.", "AlreadySent");
+  let signed: Xdr.SorobanAuthorizationEntry;
+  try {
+    signed = Xdr.SorobanAuthorizationEntry.fromXdr(signedAuth, "base64");
+  } catch {
+    throw badRequest("That is not a valid signature.");
+  }
+  assertSamePermission(Xdr.SorobanAuthorizationEntry.fromXdr(row.auth, "base64"), signed);
+
+  let hash = "";
+  await ctx.escrow.sendPasskey(row.invocation, signedAuth, async (final) => {
+    // The real hash is only known now. Claiming the row here also stops a double send.
+    const claimed = await ctx.db.query(
+      "UPDATE transactions SET hash = $2, status = 'sent' WHERE hash = $1 AND status = 'prepared' RETURNING hash",
+      [id, final],
+    );
+    if (claimed.length === 0) throw conflict("This was already sent. Refresh the page.", "AlreadySent");
+    hash = final;
+  });
+  return settleTx(ctx, hash, 10);
 }
 
 // Picks up transactions that were sent but not recorded, for example after a restart.

@@ -4,6 +4,7 @@ import type { Ctx } from "../context.ts";
 import { ApiError, conflict } from "../errors.ts";
 import { ensureWallet } from "../wallet/provision.ts";
 import { googleRoutes } from "./google.ts";
+import { passkeyRoutes } from "./passkeys.ts";
 import { checkPassword, hashPassword } from "./secrets.ts";
 import { endSession, requireUser, startSession, toUser } from "./sessions.ts";
 
@@ -19,6 +20,7 @@ const emailBody = z.discriminatedUnion("mode", [
 
 export function authRoutes(app: FastifyInstance, ctx: Ctx) {
   googleRoutes(app, ctx);
+  passkeyRoutes(app, ctx);
 
   app.post(
     "/api/auth/email",

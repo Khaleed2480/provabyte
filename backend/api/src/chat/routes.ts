@@ -29,10 +29,13 @@ export function chatRoutes(app: FastifyInstance, ctx: Ctx) {
     const user = await requireUser(ctx, req);
     const { id } = z.object({ id: z.uuid("Not found.") }).parse(req.params);
     const [chat] = await ctx.db.query(
-      `SELECT c.*, cu.display_name AS client_name, fu.display_name AS freelancer_name, l.title AS listing_title,
+      `SELECT c.*, cu.display_name AS client_name, fu.display_name AS freelancer_name, l.title AS listing_title, j.title AS job_title,
+              h.price_usdc AS hired_price, h.delivery_days AS hired_days,
               EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.event = 'dispute') AS disputed
        FROM conversations c JOIN users cu ON cu.id = c.client_id JOIN users fu ON fu.id = c.freelancer_id
-       LEFT JOIN listings l ON l.id = c.listing_id WHERE c.id = $1`,
+       LEFT JOIN listings l ON l.id = c.listing_id LEFT JOIN jobs j ON j.id = c.job_id
+       LEFT JOIN proposals h ON h.job_id = c.job_id AND h.freelancer_id = c.freelancer_id AND h.status = 'hired'
+       WHERE c.id = $1`,
       [id],
     );
     const seat =
@@ -52,7 +55,7 @@ export function chatRoutes(app: FastifyInstance, ctx: Ctx) {
     if (listing.freelancer_id === user.id) throw badRequest("This is your own listing.");
     const [chat] = await ctx.db.query(
       `INSERT INTO conversations (client_id, freelancer_id, listing_id) VALUES ($1, $2, $3)
-       ON CONFLICT (client_id, freelancer_id) DO UPDATE SET listing_id = $3 RETURNING id`,
+       ON CONFLICT (client_id, freelancer_id) DO UPDATE SET listing_id = $3, job_id = NULL RETURNING id`,
       [user.id, listing.freelancer_id, listingId],
     );
     return { conversationId: chat!.id };
@@ -62,11 +65,11 @@ export function chatRoutes(app: FastifyInstance, ctx: Ctx) {
     const user = await requireUser(ctx, req);
     const rows = await ctx.db.query(
       `SELECT c.id, c.client_id, cu.display_name AS client_name, fu.display_name AS freelancer_name,
-              l.title AS listing_title, m.body, m.created_at AS last_at, c.created_at,
+              COALESCE(j.title, l.title) AS listing_title, m.body, m.created_at AS last_at, c.created_at,
               (SELECT count(*)::int FROM messages n WHERE n.conversation_id = c.id AND n.sender_id IS DISTINCT FROM $1
                  AND n.seq > CASE WHEN c.client_id = $1 THEN c.client_read_seq ELSE c.freelancer_read_seq END) AS unread
        FROM conversations c JOIN users cu ON cu.id = c.client_id JOIN users fu ON fu.id = c.freelancer_id
-       LEFT JOIN listings l ON l.id = c.listing_id
+       LEFT JOIN listings l ON l.id = c.listing_id LEFT JOIN jobs j ON j.id = c.job_id
        LEFT JOIN LATERAL (SELECT body, created_at FROM messages WHERE conversation_id = c.id ORDER BY seq DESC LIMIT 1) m ON true
        WHERE c.client_id = $1 OR c.freelancer_id = $1
        ORDER BY COALESCE(m.created_at, c.created_at) DESC`,
@@ -93,6 +96,9 @@ export function chatRoutes(app: FastifyInstance, ctx: Ctx) {
         client: { id: chat.client_id, displayName: chat.client_name },
         freelancer: { id: chat.freelancer_id, displayName: chat.freelancer_name },
         listing: chat.listing_id ? { id: chat.listing_id, title: chat.listing_title } : null,
+        job: chat.job_id ? { id: chat.job_id, title: chat.job_title } : null,
+        // What they agreed when hiring, so the freelancer's offer starts filled in.
+        hired: chat.hired_price ? { priceUsdc: Number(chat.hired_price), deliveryDays: chat.hired_days } : null,
         myRole: seat,
       },
     };
@@ -164,6 +170,11 @@ export function chatRoutes(app: FastifyInstance, ctx: Ctx) {
          AND m.seq > CASE WHEN c.client_id = $1 THEN c.client_read_seq ELSE c.freelancer_read_seq END`,
       [user.id],
     );
+    const [waiting] = await ctx.db.query(
+      `SELECT count(*)::int AS n FROM proposals p JOIN jobs j ON j.id = p.job_id
+       WHERE j.client_id = $1 AND j.status = 'open' AND p.status = 'sent'`,
+      [user.id],
+    );
     const me = activeAddress(await ensureWallet(ctx, user.id));
     const now = Math.floor(Date.now() / 1000);
     const mine = await agreementsWhere(ctx, (a) => a.status === "Funded" && [a.client, a.freelancer].includes(me));
@@ -179,6 +190,6 @@ export function chatRoutes(app: FastifyInstance, ctx: Ctx) {
         return [{ agreementId: a.id, milestoneIndex, kind, at }];
       }),
     );
-    return { unreadMessages: row!.unread, clocks };
+    return { unreadMessages: row!.unread, waitingProposals: waiting!.n, clocks };
   });
 }

@@ -8,6 +8,7 @@ import { authRoutes } from "./auth/routes.ts";
 import { chatRoutes } from "./chat/routes.ts";
 import type { Ctx } from "./context.ts";
 import { ApiError, forbidden } from "./errors.ts";
+import { jobRoutes } from "./jobs/routes.ts";
 import { marketplaceRoutes } from "./marketplace/routes.ts";
 import { walletRoutes } from "./wallet/routes.ts";
 
@@ -52,6 +53,7 @@ export async function buildApp(ctx: Ctx, options: { logger?: boolean; rateLimits
   authRoutes(app, ctx);
   walletRoutes(app, ctx);
   marketplaceRoutes(app, ctx);
+  jobRoutes(app, ctx);
   agreementRoutes(app, ctx);
   chatRoutes(app, ctx);
   return app;

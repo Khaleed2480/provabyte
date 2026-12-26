@@ -87,6 +87,14 @@ describe("refuses", () => {
   };
   for (const [name, make] of Object.entries(cases)) test(name, () => expect(check(make())).toThrow(/Refused to sign/));
 
+  test("money leaves only from this wallet, and only when its owner asked to send", () => {
+    const pay = (from: string) => tx([invoke(USDC, "transfer", transfer(from, thief))]).toXDR();
+    expect(() => assertSignable(pay(me.publicKey()), { ...rules, payment: true })).not.toThrow();
+    expect(() => assertSignable(pay(thief), { ...rules, payment: true })).toThrow(/not from this wallet/);
+    const approval = tx([invoke(USDC, "approve", transfer(me.publicKey(), thief))]).toXDR();
+    expect(() => assertSignable(approval, { ...rules, payment: true })).toThrow(/only plain payments/);
+  });
+
   test("a transaction for another network", () => {
     const t = new TransactionBuilder(new Account(me.publicKey(), "1"), { fee: "100", networkPassphrase: Networks.PUBLIC })
       .addOperation(new Contract(ESCROW).call("fund", ...id))

@@ -6,7 +6,7 @@ import { newToken, sha256 } from "./secrets.ts";
 export type Role = "client" | "freelancer" | "arbiter";
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
   displayName: string;
   role: Role;
 }

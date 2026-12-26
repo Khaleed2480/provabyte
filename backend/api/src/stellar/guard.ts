@@ -19,12 +19,12 @@ function contractCall(args: xdr.InvokeContractArgs) {
 }
 
 /**
- * Structural check before a managed key signs. Only one plain call to our escrow gets through,
- * and the only nested permission allowed is the exact USDC deposit made by `fund`.
+ * Structural check before a managed key signs. One plain call to our escrow gets through, or,
+ * when the owner asked to send money, one test USDC payment from this same wallet. The only nested permission allowed is the deposit made by `fund`.
  */
 export function assertSignable(
   signedOrNot: string,
-  rules: { publicKey: string; escrow: string; usdc: string; now?: number },
+  rules: { publicKey: string; escrow: string; usdc: string; now?: number; payment?: boolean },
 ): Transaction {
   let tx: Transaction;
   try {
@@ -48,8 +48,13 @@ export function assertSignable(
   if (op.func.type !== "hostFunctionTypeInvokeContract") throw refuse("only escrow actions are allowed");
 
   const call = contractCall(op.func.invokeContract);
-  if (call.contract !== rules.escrow) throw refuse("it calls an unknown contract");
-  if (!ALLOWED.has(call.fn)) throw refuse("that escrow action is not allowed");
+  if (rules.payment && call.contract === rules.usdc) {
+    if (call.fn !== "transfer") throw refuse("only plain payments are allowed on the test USDC contract");
+    if (scValToNative(call.args[0]!) !== rules.publicKey) throw refuse("the payment is not from this wallet");
+  } else {
+    if (call.contract !== rules.escrow) throw refuse("it calls an unknown contract");
+    if (!ALLOWED.has(call.fn)) throw refuse("that escrow action is not allowed");
+  }
 
   for (const entry of op.auth ?? []) {
     if (entry.credentials.type !== "sorobanCredentialsSourceAccount") throw refuse("it carries foreign permissions");
