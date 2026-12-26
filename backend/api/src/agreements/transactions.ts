@@ -1,0 +1,118 @@
+import type { Ctx } from "../context.ts";
+import { badRequest, conflict, upstream } from "../errors.ts";
+import { withLock } from "../mutex.ts";
+import type { EscrowCall } from "../stellar/escrow.ts";
+import { TransactionBuilder, Networks } from "@stellar/stellar-sdk";
+
+// Off-chain details that belong to a transaction, applied only once it succeeds.
+export interface TxContext {
+  conversationId?: string;
+  senderId?: string;
+  milestones?: { title: string; description: string }[];
+  note?: string;
+  link?: string | null;
+  deliverable?: string;
+}
+
+export async function prepareTx(
+  ctx: Ctx,
+  input: { source: string; action: string; call: EscrowCall; agreementId?: number; index?: number; context?: TxContext },
+) {
+  const { xdr, hash } = await ctx.escrow.prepare(input.source, input.call);
+  await ctx.db.query(
+    `INSERT INTO transactions (hash, action, address, agreement_id, milestone_index, context)
+     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (hash) DO NOTHING`,
+    [hash, input.action, input.source, input.agreementId ?? null, input.index ?? null, JSON.stringify(input.context ?? {})],
+  );
+  return { xdr };
+}
+
+const EVENT_TEXT: Record<string, string> = {
+  create: "Offer sent",
+  fund: "Escrow funded",
+  cancel: "Offer cancelled",
+  submit: "Work delivered",
+  approve: "Milestone approved and paid",
+  "claim-silence": "Review window passed in silence. Freelancer claimed the payment",
+  refund: "Deadline missed. Client refunded",
+  dispute: "Dispute opened. The milestone is frozen",
+  "agree-split": "Split proposed or accepted",
+  resolve: "Arbiter decided the split",
+  "expire-dispute": "Arbiter stayed silent. Milestone split evenly",
+};
+
+/** Reads the final result from the network and records its effects exactly once. */
+export function settleTx(ctx: Ctx, hash: string, attempts: number) {
+  return withLock(`tx:${hash}`, async () => {
+    const [row] = await ctx.db.query("SELECT * FROM transactions WHERE hash = $1", [hash]);
+    if (!row) throw badRequest("Provabyte did not prepare this transaction.");
+    if (row.status === "success") return { txHash: hash, agreementId: row.agreement_id ?? undefined };
+    if (row.status === "failed") throw conflict("This transaction failed on the network. Try again.", "TxFailed");
+
+    const outcome = await ctx.escrow.outcome(hash, attempts);
+    if (outcome.status === "pending") throw upstream("The network is still working on it. Refresh in a moment.", "TxPending");
+    if (outcome.status === "failed") {
+      await ctx.db.query("UPDATE transactions SET status = 'failed' WHERE hash = $1", [hash]);
+      throw conflict("This transaction failed on the network. Refresh and try again.", "TxFailed");
+    }
+
+    const agreementId: number | null = row.action === "create" ? Number(outcome.value) : row.agreement_id;
+    const extra = (typeof row.context === "string" ? JSON.parse(row.context) : row.context) as TxContext;
+    await ctx.db.tx(async (q) => {
+      const claimed = await q.query(
+        "UPDATE transactions SET status = 'success', agreement_id = $2 WHERE hash = $1 AND status <> 'success' RETURNING hash",
+        [hash, agreementId],
+      );
+      if (claimed.length === 0) return;
+      if (row.action === "create") {
+        await q.query(
+          `INSERT INTO agreement_terms (agreement_id, conversation_id, milestones) VALUES ($1, $2, $3)
+           ON CONFLICT DO NOTHING`,
+          [agreementId, extra.conversationId ?? null, JSON.stringify(extra.milestones ?? [])],
+        );
+      }
+      if (row.action === "submit") {
+        await q.query(
+          `INSERT INTO deliveries (agreement_id, milestone_index, file_hash, note, link)
+           VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+          [agreementId, row.milestone_index, extra.deliverable, extra.note ?? "", extra.link ?? null],
+        );
+      }
+      const [terms] = await q.query("SELECT conversation_id FROM agreement_terms WHERE agreement_id = $1", [agreementId]);
+      if (terms?.conversation_id && EVENT_TEXT[row.action]) {
+        await q.query(
+          `INSERT INTO messages (conversation_id, sender_id, kind, body, event, agreement_id, milestone_index, tx_hash)
+           VALUES ($1, (SELECT user_id FROM wallets WHERE public_key = $2 OR
+                        (active_mode = 'varial' AND varial_public_key = $2) LIMIT 1),
+                   'event', $3, $4, $5, $6, $7)`,
+          [terms.conversation_id, row.address, EVENT_TEXT[row.action], row.action, agreementId, row.milestone_index, hash],
+        );
+      }
+    });
+    return { txHash: hash, agreementId: agreementId ?? undefined };
+  });
+}
+
+export async function submitTx(ctx: Ctx, signedXdr: string) {
+  let hash: string;
+  try {
+    hash = Buffer.from(TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET).hash()).toString("hex");
+  } catch {
+    throw badRequest("That is not a valid testnet transaction.");
+  }
+  const [row] = await ctx.db.query("SELECT status FROM transactions WHERE hash = $1", [hash]);
+  if (!row) throw badRequest("Provabyte did not prepare this transaction.");
+  if (row.status === "prepared") {
+    await ctx.escrow.send(signedXdr);
+    await ctx.db.query("UPDATE transactions SET status = 'sent' WHERE hash = $1 AND status = 'prepared'", [hash]);
+  }
+  return settleTx(ctx, hash, 40);
+}
+
+// Picks up transactions that were sent but not recorded, for example after a restart.
+export async function sweepTxs(ctx: Ctx) {
+  const rows = await ctx.db.query(
+    "SELECT hash FROM transactions WHERE status = 'sent' AND created_at > now() - interval '1 day' LIMIT 50",
+  );
+  for (const { hash } of rows) await settleTx(ctx, hash, 1).catch(() => {});
+}

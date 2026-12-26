@@ -1,0 +1,31 @@
+import { sweepTxs } from "./agreements/transactions.ts";
+import { buildApp } from "./app.ts";
+import { ensureArbiter } from "./auth/arbiter.ts";
+import { loadConfig } from "./config.ts";
+import type { Ctx } from "./context.ts";
+import { openDb } from "./db/index.ts";
+import { stellarClient } from "./stellar/client.ts";
+import { escrowClient } from "./stellar/escrow.ts";
+
+const config = loadConfig();
+const ctx: Ctx = {
+  config,
+  db: await openDb(config.DATABASE_URL),
+  stellar: stellarClient(config),
+  escrow: escrowClient(config),
+};
+const app = await buildApp(ctx, { logger: true });
+await app.listen({ port: config.PORT, host: "0.0.0.0" });
+
+// Testnet hiccups here must not stop the API from serving.
+ensureArbiter(ctx).catch((e) => app.log.error({ message: e.message }, "arbiter account is not ready"));
+const sweeper = setInterval(() => sweepTxs(ctx).catch(() => {}), 30_000);
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, async () => {
+    clearInterval(sweeper);
+    await app.close();
+    await ctx.db.close();
+    process.exit(0);
+  });
+}
