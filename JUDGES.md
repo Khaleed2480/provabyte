@@ -53,7 +53,7 @@ Joined with a passkey? On the wallet page, **Add another device** shows a code t
 npm run setup && npm run check
 ```
 
-Expect 23 contract tests, 85 API tests and 23 website tests to pass, then a clean type check, lint and build.
+Expect 23 contract tests, 87 API tests and 23 website tests to pass, then a clean type check, lint and build.
 
 ## Where to look in the code
 

@@ -14,7 +14,9 @@ export interface Db extends Queryable {
 }
 
 function fromPool(url: string): Db {
-  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5_000 });
+  // A dropped idle connection is replaced on the next query, so it must not stop the API.
+  pool.on("error", (e) => console.warn(`Database connection dropped: ${e.message}`));
   const wrap = (c: pg.Pool | pg.PoolClient): Queryable => ({
     query: async (sql, params) => (await c.query(sql, params as any[])).rows as any,
   });
@@ -70,9 +72,23 @@ async function migrate(db: Db) {
   }
 }
 
+// A hosted database can start after the API, so ask again before giving up.
+export async function waitForDb(db: Queryable, tries = 20, pauseMs = 2_000) {
+  for (let left = tries - 1; ; left--) {
+    try {
+      await db.query("SELECT 1");
+      return;
+    } catch (e) {
+      if (left <= 0) throw e;
+      await new Promise((r) => setTimeout(r, pauseMs));
+    }
+  }
+}
+
 // `memory` is for tests; with no URL the data lives in ./data.
 export async function openDb(url?: string, memory = false): Promise<Db> {
   const db = url ? fromPool(url) : fromPglite(memory ? undefined : "./data/pg");
+  await waitForDb(db);
   await migrate(db);
   return db;
 }

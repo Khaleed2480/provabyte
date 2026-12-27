@@ -189,7 +189,7 @@ The contract tests need Rust. The rest need only Node.
 
 ```bash
 npm run setup    # install packages, if you have not run the demo
-npm run check    # 23 contract, 85 API and 23 website tests, then types, lint and build
+npm run check    # 23 contract, 87 API and 23 website tests, then types, lint and build
 ```
 
 <details>
