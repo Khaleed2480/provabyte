@@ -18,7 +18,7 @@ Open `/judge` and press **Read the contract now**. Your browser asks Stellar dir
 | 3 | Refunded | 0 of 5 |
 | 4 | Released | 3 of 5 |
 | 5 | Released | 4 of 5 |
-| 6 | Disputed until 27 December, then Released | 0 of 2, then 1 of 2 |
+| 6 | Released | 1 of 2 |
 
 The same check from a terminal, with the Stellar CLI:
 

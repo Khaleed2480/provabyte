@@ -29,7 +29,7 @@ Agreement #1, run by `npm --prefix backend/api run e2e` on 25 December 2026:
 | Milestone 5 split proposed | [`ab5c2f7c754d`](https://stellar.expert/explorer/testnet/tx/ab5c2f7c754dfdb6df541255a2d4fea2b4b2b1344ad88c79bccd8b6ab6381025) |
 | Milestone 5 split accepted, 4 and 1 | [`1fd0284ba55a`](https://stellar.expert/explorer/testnet/tx/1fd0284ba55accb90e3bf5b79b8dd5d4261d6d7746671c9b4b1ea90bd603c4ed) |
 | Milestone 6 disputed, arbiter left silent on purpose | [`9c817fd0e02c`](https://stellar.expert/explorer/testnet/tx/9c817fd0e02cdac3e9b4c8a27a33ebe0b066273b65808467a88fb9745a7be0ea) |
-| Milestone 6 split evenly after the arbiter window | Not run yet. The window ends on 27 December 2026 |
+| Milestone 6 split evenly two days later, on 27 December, 1 and 1 | [`a5f7976e0e3b`](https://stellar.expert/explorer/testnet/tx/a5f7976e0e3b614ea11c5a6356de8b806f12ae9d93f2557aebaa9899dae1626c) |
 
 The script also confirmed that these were refused: the freelancer funding for the client, a claim before the review window ended, and a refund of delivered work.
 

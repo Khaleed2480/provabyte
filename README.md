@@ -7,7 +7,7 @@
 A freelance marketplace on Stellar where your fingerprint is your wallet,<br>
 and a clock pays you when the other side goes silent.
 
-[![Tests](https://img.shields.io/badge/tests-131%20passing-0d0d0c)](#run-the-tests)
+[![Tests](https://img.shields.io/badge/tests-136%20passing-0d0d0c)](#run-the-tests)
 [![Network](https://img.shields.io/badge/Stellar-testnet-0d0d0c)](https://stellar.expert/explorer/testnet/contract/CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6)
 [![License](https://img.shields.io/badge/license-MIT-0d0d0c)](LICENSE)
 
@@ -17,6 +17,7 @@ and a clock pays you when the other side goes silent.
 
 | | |
 |---|---|
+| **Watch the demo** | [Five minutes and forty seconds on YouTube](https://youtu.be/TI_lqwYxsfI), with captions |
 | **Website** | [provabyte.vercel.app](https://provabyte.vercel.app). Live on Stellar testnet, with test coins. To run it yourself, use the command below. |
 | **Run all of it** | `npm run demo`. Needs only Node 22.12 or newer. |
 | **Review it in five minutes** | [JUDGES.md](JUDGES.md) |
@@ -117,16 +118,16 @@ You do not have to trust us. No wallet or account is needed for the first two.
 | An arbiter can split a dispute | [Split 3 and 2](https://stellar.expert/explorer/testnet/tx/ddef642ed626e64f381cbd94e4f8ba728ae6c2cb219c5eba88304f8fe6407dca) |
 | A passkey wallet can fund an escrow | [Funded](https://stellar.expert/explorer/testnet/tx/81e0064cb9927e48e639903b2734ec7e6d5fd60996253f9a2fb1605bfcac4283) |
 | A lost phone can be removed | [Removed](https://stellar.expert/explorer/testnet/tx/ac31ecd65186179f989e6b52426645527fad8ed9a9996e5ca8b2da1a5d046972) |
-| A silent arbiter cannot block it either | Passes in the contract tests. The live run waits for its two day window, which ends on 27 December 2026 |
+| A silent arbiter cannot block it either | [Split evenly after two days](https://stellar.expert/explorer/testnet/tx/a5f7976e0e3b614ea11c5a6356de8b806f12ae9d93f2557aebaa9899dae1626c) |
 
 ## Built for the judging criteria
 
 | Criterion | What to look at |
 |---|---|
-| **Working product, 30** | One command runs it all. Every ending but the last has a [real transaction](PROOF.md) |
+| **Working product, 30** | One command runs it all. Every ending has a [real transaction](PROOF.md) |
 | **Innovation, 25** | Silence is an outcome, not a deadlock, even when the arbiter is the one who vanishes. A fingerprint is the wallet |
 | **Market fit, 25** | A full marketplace, not only a contract: jobs, profiles, chat, offers, scam checks and spam control |
-| **Code quality, 20** | 131 tests, a small contract with no admin, and strict TypeScript |
+| **Code quality, 20** | 136 tests, a small contract with no admin, and strict TypeScript |
 
 ## Bytes: why spam does not pay
 

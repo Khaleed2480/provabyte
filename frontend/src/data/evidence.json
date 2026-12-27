@@ -26,6 +26,37 @@
         "Released 4",
         "Disputed 0"
       ]
+    },
+    {
+      "at": "2026-12-27T18:10:42.896Z",
+      "escrow": "CAFOO3NYNWQCS3AM75PEPFEIQI2TL5WBLPMS7FW6OUMS6OFKEUOVFIM6",
+      "agreementId": 1,
+      "steps": {
+        "expire-dispute": "a5f7976e0e3b614ea11c5a6356de8b806f12ae9d93f2557aebaa9899dae1626c"
+      },
+      "milestone5": {
+        "index": 5,
+        "title": "Arbiter goes silent",
+        "description": "",
+        "brief": {
+          "hash": "b7d28a3a335958e53bb92ab1b53abd3c3294f59a587a4ae4ac59498afdedd1f0",
+          "salt": "7542b45f7675916ef2a90e2ecaecc123"
+        },
+        "amount": "2",
+        "deliveryDeadline": 1798826886,
+        "reviewWindow": 3600,
+        "status": "Released",
+        "submittedAt": 1798222124,
+        "disputedAt": 1798222154,
+        "closedAt": 1798395040,
+        "paid": "1",
+        "deliverableHash": "9dc0d0b67bf9b88dae3e86b9210fb808e593df0eaa0fae783d9dda111fdd6824",
+        "delivery": {
+          "note": "First version",
+          "link": "https://example.com/file"
+        },
+        "splitOffer": null
+      }
     }
   ],
   "passkey": {
