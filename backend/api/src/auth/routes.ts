@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Ctx } from "../context.ts";
-import { ApiError, conflict } from "../errors.ts";
+import { ApiError, conflict, tooMany } from "../errors.ts";
 import { ensureWallet } from "../wallet/provision.ts";
 import { googleRoutes } from "./google.ts";
 import { passkeyRoutes } from "./passkeys.ts";
@@ -21,13 +21,21 @@ const emailBody = z.discriminatedUnion("mode", [
 export function authRoutes(app: FastifyInstance, ctx: Ctx) {
   googleRoutes(app, ctx);
   passkeyRoutes(app, ctx);
+  // Password guessing is stopped per account, whatever address it comes from.
+  const loginTries = app.createRateLimit({
+    max: 10,
+    timeWindow: "1 minute",
+    keyGenerator: (req) => `login:${emailBody.parse(req.body).email}`,
+  });
 
   app.post(
     "/api/auth/email",
-    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+    { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
     async (req, reply) => {
       const body = emailBody.parse(req.body);
       if (body.mode === "login") {
+        const tries = await loginTries(req);
+        if (!tries.isAllowed && tries.isExceeded) throw tooMany("Too many tries for this account. Wait a minute.");
         const [row] = await ctx.db.query("SELECT * FROM users WHERE email = $1", [body.email]);
         if (!(await checkPassword(row?.password_hash, body.password))) {
           throw new ApiError(401, "BadCredentials", "Email or password is wrong.");

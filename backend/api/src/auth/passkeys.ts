@@ -11,7 +11,7 @@ import { startSession, toUser } from "./sessions.ts";
 
 type Kind = "register" | "login";
 const RP_NAME = "Provabyte";
-const limited = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+const limited = { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } };
 
 const text = z.string().max(4000);
 const extras = z.record(z.string(), z.unknown()).default({});
@@ -90,7 +90,7 @@ export async function verifyNewPasskey(ctx: Ctx, nonce: string, response: z.infe
 export function passkeyRoutes(app: FastifyInstance, ctx: Ctx) {
   const expected = siteOf(ctx);
 
-  app.post("/api/auth/passkey/options", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req) => {
+  app.post("/api/auth/passkey/options", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req) => {
     const { kind } = z.object({ kind: z.enum(["register", "login"]) }).parse(req.body);
     const nonce = newToken();
     await ctx.db.query("DELETE FROM passkey_nonces WHERE expires_at < now()");

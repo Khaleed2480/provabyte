@@ -5,6 +5,7 @@ import Fastify from "fastify";
 import { ZodError } from "zod";
 import { agreementRoutes } from "./agreements/routes.ts";
 import { authRoutes } from "./auth/routes.ts";
+import { currentUser } from "./auth/sessions.ts";
 import { byteRoutes } from "./bytes/routes.ts";
 import { chatRoutes } from "./chat/routes.ts";
 import type { Ctx } from "./context.ts";
@@ -44,7 +45,16 @@ export async function buildApp(ctx: Ctx, options: { logger?: boolean; rateLimits
 
   await app.register(cors, { origin, credentials: true, methods: ["GET", "POST", "PATCH", "DELETE"] });
   await app.register(cookie);
-  await app.register(rateLimit, { global: true, max: options.rateLimits === false ? 100_000 : 300, timeWindow: "1 minute" });
+  // Behind the website's proxy many visitors share one address, so signed in people count one by one.
+  await app.register(rateLimit, {
+    global: true,
+    timeWindow: "1 minute",
+    keyGenerator: async (req) => {
+      const user = await currentUser(ctx, req);
+      return user ? `user:${user.id}` : req.ip;
+    },
+    max: (_req, key) => (options.rateLimits === false ? 100_000 : key.startsWith("user:") ? 300 : 3_000),
+  });
 
   // CSRF: browsers always send Origin on cross-site writes, so a foreign one is refused.
   app.addHook("onRequest", async (req) => {

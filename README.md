@@ -17,7 +17,7 @@ and a clock pays you when the other side goes silent.
 
 | | |
 |---|---|
-| **Website** | [provabyte.vercel.app](https://provabyte.vercel.app). Accounts open there once the API is hosted. Until then, use the command below. |
+| **Website** | [provabyte.vercel.app](https://provabyte.vercel.app). Live on Stellar testnet, with test coins. To run it yourself, use the command below. |
 | **Run all of it** | `npm run demo`. Needs only Node 22.12 or newer. |
 | **Review it in five minutes** | [JUDGES.md](JUDGES.md) |
 | **Every transaction** | [PROOF.md](PROOF.md) |
@@ -189,7 +189,7 @@ The contract tests need Rust. The rest need only Node.
 
 ```bash
 npm run setup    # install packages, if you have not run the demo
-npm run check    # 23 contract, 87 API and 23 website tests, then types, lint and build
+npm run check    # 23 contract, 90 API and 23 website tests, then types, lint and build
 ```
 
 <details>
